@@ -278,7 +278,7 @@ async def build_agent(request: Request):
             raise HTTPException(400, "Код версии должен быть целым числом")
         if not app_name or len(app_name) > 50 or any(ord(ch) < 32 for ch in app_name):
             raise HTTPException(400, "Название приложения: от 1 до 50 символов")
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*){1,}", package_id):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}", package_id):
             raise HTTPException(400, "Package ID должен выглядеть как com.example.app")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,31}", version_name):
             raise HTTPException(400, "Версия должна содержать до 32 символов: цифры, точки или дефисы")
