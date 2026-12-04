@@ -1,6 +1,9 @@
 package com.controlcenter.agent
 
 import android.app.Activity
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
@@ -44,6 +47,7 @@ class MainActivity : Activity() {
     private var foreground = Color.rgb(243, 246, 252)
     private var font = Typeface.create("sans-serif", Typeface.NORMAL)
     private var loadingAnimator: ValueAnimator? = null
+    private val notificationRequestCode = 4107
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -313,14 +317,127 @@ class MainActivity : Activity() {
         card.addView(loadingHint, marginParams(top = 8, bottom = 20))
         card.addView(progress, LinearLayout.LayoutParams(-1, dp(7)))
         val connection = TextView(this).apply { text = "Устройство авторизовано · соединение установлено"; textSize = 11f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(145)); typeface = font }
+        val permissionsButton = Button(this).apply {
+            text = "Настроить доступы устройства"
+            isAllCaps = false
+            setTextColor(contrastColor(primary))
+            background = rounded(primary, 12)
+            typeface = Typeface.create(font, Typeface.BOLD)
+            setOnClickListener { showPermissionScreen() }
+        }
         content.addView(brand, matchWrap())
         content.addView(title, marginParams(top = 14))
         content.addView(description, marginParams(top = 7, bottom = 28))
         content.addView(card, matchWrap())
         content.addView(connection, marginParams(top = 16))
+        content.addView(permissionsButton, marginParams(top = 14))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         loadingAnimator = ValueAnimator.ofInt(0, 100).apply { duration = 2400L; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.RESTART; interpolator = LinearInterpolator(); addUpdateListener { progress.progress = it.animatedValue as Int }; start() }
+    }
+
+    private fun showPermissionScreen() {
+        loadingAnimator?.cancel()
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(28), dp(22), dp(24))
+            setBackgroundColor(bg)
+        }
+        val scroll = ScrollView(this).apply { addView(root) }
+        val title = TextView(this).apply {
+            text = "Доступы устройства"
+            textSize = 26f
+            setTextColor(foreground)
+            typeface = Typeface.create(font, Typeface.BOLD)
+        }
+        val intro = TextView(this).apply {
+            text = "Выберите разрешения, которые действительно нужны. Android покажет системный запрос; вы можете отказаться или отозвать доступ позже в настройках телефона."
+            textSize = 14f
+            setTextColor(foreground.withAlpha(190))
+            typeface = font
+        }
+        root.addView(title, marginParams(bottom = 8))
+        root.addView(intro, marginParams(bottom = 20))
+        val notificationGranted = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notificationCard = permissionCard(
+            "Уведомления",
+            if (notificationGranted) "Разрешено" else "Не предоставлено",
+            "Нужно для отображения служебных уведомлений приложения."
+        )
+        root.addView(notificationCard, marginParams(bottom = 12))
+        val notificationButton = Button(this).apply {
+            text = if (notificationGranted) "Уведомления разрешены" else "Разрешить уведомления"
+            isAllCaps = false
+            isEnabled = !notificationGranted && Build.VERSION.SDK_INT >= 33
+            background = rounded(primary, 12)
+            setTextColor(contrastColor(primary))
+            setOnClickListener {
+                if (Build.VERSION.SDK_INT >= 33) requestPermissions(
+                    arrayOf(Manifest.permission.POST_NOTIFICATIONS), notificationRequestCode
+                )
+            }
+        }
+        root.addView(notificationButton, marginParams(bottom = 18))
+        root.addView(permissionCard(
+            "Трансляция экрана",
+            "Требует отдельного подтверждения",
+            "Android запрашивает системное подтверждение при каждом запуске сеанса захвата. Функция трансляции ещё не подключена."
+        ), marginParams(bottom = 12))
+        root.addView(permissionCard(
+            "SMS",
+            "Не подключено",
+            "Доступ к SMS ограничен правилами Android и Google Play. Этот агент пока не запрашивает чтение или отправку сообщений."
+        ), marginParams(bottom = 12))
+        root.addView(permissionCard(
+            "Удалённое управление",
+            "Не подключено",
+            "Управление экраном и действиями не активируется скрытно. Поддержка специальных возможностей требует отдельного включения пользователем на телефоне."
+        ), marginParams(bottom = 20))
+        val back = Button(this).apply {
+            text = "Вернуться к экрану загрузки"
+            isAllCaps = false
+            backgroundTintList = ColorStateList.valueOf(surface)
+            setTextColor(foreground)
+            setOnClickListener { showLoadingScreen(); startHeartbeat() }
+        }
+        root.addView(back, matchWrap())
+        setContentView(scroll)
+    }
+
+    private fun permissionCard(titleText: String, stateText: String, descriptionText: String) =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(15), dp(16), dp(15))
+            background = rounded(surface, 14)
+            addView(TextView(this@MainActivity).apply {
+                text = titleText
+                textSize = 16f
+                setTextColor(foreground)
+                typeface = Typeface.create(font, Typeface.BOLD)
+            }, matchWrap())
+            addView(TextView(this@MainActivity).apply {
+                text = stateText
+                textSize = 12f
+                setTextColor(primary)
+                typeface = Typeface.create(font, Typeface.BOLD)
+            }, marginParams(top = 5))
+            addView(TextView(this@MainActivity).apply {
+                text = descriptionText
+                textSize = 13f
+                setTextColor(foreground.withAlpha(175))
+                typeface = font
+            }, marginParams(top = 7))
+        }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int, permissions: Array<out String>, grantResults: IntArray
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == notificationRequestCode) {
+            showPermissionScreen()
+            startHeartbeat()
+        }
     }
 
     private fun postJson(url: String, payload: JSONObject, token: String?): JSONObject {
