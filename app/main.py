@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time
+import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time, queue
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
@@ -174,42 +174,110 @@ def build(pid: int, request: Request):
     log(f"Собран debug APK проекта #{pid}")
     return FileResponse(apk, filename=f"{row['package'].replace('.', '-')}-debug.apk", media_type="application/vnd.android.package-archive")
 
-AGENT_BUILD = {"state": "idle", "message": "Сборка ещё не запускалась", "error": "", "started": None}
+AGENT_BUILD = {
+    "state": "idle", "message": "Сборка ещё не запускалась", "error": "",
+    "started": None, "stage": "Ожидание", "progress": 0,
+    "last_activity": None, "log_tail": []
+}
 AGENT_BUILD_LOCK = threading.Lock()
 AGENT_APK = BASE / "android-agent/app/build/outputs/apk/debug/app-debug.apk"
+BUILD_STAGES = [
+    "Подготовка проекта", "Проверка Gradle и Android SDK",
+    "Загрузка зависимостей", "Компиляция исходного кода",
+    "Формирование APK", "Проверка APK", "Готово"
+]
+
+def update_build(**values):
+    with AGENT_BUILD_LOCK:
+        AGENT_BUILD.update(values)
+
+def classify_gradle_line(line):
+    low = line.lower()
+    if "download" in low or "resolve" in low or "https://" in low or "resource missing" in low:
+        return "Загрузка зависимостей", 25
+    if "compile" in low or "kotlin" in low or "javac" in low:
+        return "Компиляция исходного кода", 55
+    if any(word in low for word in ("package", "merge", "assemble", "dex", "process", "bundle")):
+        return "Формирование APK", 78
+    if "build successful" in low:
+        return "Проверка APK", 92
+    if "starting a gradle daemon" in low or "daemon" in low or "initializ" in low:
+        return "Проверка Gradle и Android SDK", 12
+    return None
 
 def run_agent_build():
     started = time.time()
-    with AGENT_BUILD_LOCK:
-        AGENT_BUILD.update(state="running", message="Подготовка Android-проекта и запуск Gradle…", error="", started=started)
+    update_build(state="running", message="Подготовка Android-проекта…", error="",
+                 started=started, stage="Подготовка проекта", progress=5,
+                 last_activity=started, log_tail=[])
     try:
         folder = BASE / "android-agent"
         AGENT_APK.parent.mkdir(parents=True, exist_ok=True)
         if AGENT_APK.exists():
             AGENT_APK.unlink()
-        with AGENT_BUILD_LOCK:
-            AGENT_BUILD["message"] = "Gradle собирает APK. Это может занять несколько минут…"
-        result = subprocess.run(["gradle", "--no-daemon", "assembleDebug"], cwd=folder, text=True, capture_output=True, timeout=900)
-        if result.returncode:
-            detail = (result.stderr or result.stdout or "Gradle завершился с ошибкой")[-3500:]
+        update_build(stage="Проверка Gradle и Android SDK", progress=12,
+                     message="Проверка инструментов и запуск Gradle…", last_activity=time.time())
+        proc = subprocess.Popen(
+            ["gradle", "--no-daemon", "--console=plain", "assembleDebug"],
+            cwd=folder, text=True, stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT, bufsize=1
+        )
+        lines = queue.Queue()
+        def read_output():
+            try:
+                for line in proc.stdout:
+                    lines.put(line.rstrip())
+            finally:
+                lines.put(None)
+        threading.Thread(target=read_output, daemon=True).start()
+        output_ended = False
+        while proc.poll() is None or not output_ended:
+            if time.time() - started > 900:
+                proc.kill()
+                proc.wait()
+                raise subprocess.TimeoutExpired("gradle assembleDebug", 900)
+            try:
+                line = lines.get(timeout=1)
+            except queue.Empty:
+                continue
+            if line is None:
+                output_ended = True
+                continue
+            if not line.strip():
+                continue
+            detected = classify_gradle_line(line)
             with AGENT_BUILD_LOCK:
-                AGENT_BUILD.update(state="error", message="Сборка завершилась с ошибкой", error=detail)
+                tail = AGENT_BUILD.get("log_tail", [])
+                tail = (tail + [line[:400]])[-10:]
+                AGENT_BUILD["log_tail"] = tail
+                AGENT_BUILD["last_activity"] = time.time()
+                if detected:
+                    AGENT_BUILD["stage"], AGENT_BUILD["progress"] = detected
+                    AGENT_BUILD["message"] = detected
+        return_code = proc.wait()
+        if return_code:
+            with AGENT_BUILD_LOCK:
+                detail = "\\n".join(AGENT_BUILD.get("log_tail", []))
+                AGENT_BUILD.update(state="error", message="Gradle завершился с ошибкой",
+                                   stage="Ошибка сборки", error=detail or "Gradle вернул код ошибки.")
             log("Ошибка сборки Android-агента")
             return
-        if not AGENT_APK.exists():
-            with AGENT_BUILD_LOCK:
-                AGENT_BUILD.update(state="error", message="Gradle завершился, но APK не найден", error="Файл app-debug.apk не создан.")
+        update_build(stage="Проверка APK", progress=92, message="Gradle завершил сборку. Проверяем APK…")
+        if not AGENT_APK.exists() or AGENT_APK.stat().st_size == 0:
+            update_build(state="error", message="APK не найден или пуст", stage="Ошибка проверки",
+                         error="Gradle завершился успешно, но app-debug.apk отсутствует или имеет нулевой размер.")
             return
-        with AGENT_BUILD_LOCK:
-            AGENT_BUILD.update(state="done", message="APK успешно собран", error="")
+        size = AGENT_APK.stat().st_size
+        update_build(state="done", message=f"APK готов ({size // 1024} КБ)",
+                     stage="Готово", progress=100, error="", last_activity=time.time())
         log("Собран APK Android-агента")
     except subprocess.TimeoutExpired:
-        with AGENT_BUILD_LOCK:
-            AGENT_BUILD.update(state="error", message="Превышен лимит времени сборки", error="Сборка превысила лимит 15 минут.")
+        update_build(state="error", message="Превышен лимит времени сборки",
+                     stage="Тайм-аут", error="Сборка превысила лимит 15 минут.")
         log("Тайм-аут сборки Android-агента")
     except Exception as exc:
-        with AGENT_BUILD_LOCK:
-            AGENT_BUILD.update(state="error", message="Не удалось выполнить сборку", error=str(exc)[-3500:])
+        update_build(state="error", message="Не удалось выполнить сборку",
+                     stage="Ошибка", error=str(exc)[-3500:])
         log("Не удалось выполнить сборку Android-агента")
 
 @app.post("/agent/build")
@@ -228,7 +296,9 @@ def agent_build_status(request: Request):
     with AGENT_BUILD_LOCK:
         data = dict(AGENT_BUILD)
     data["elapsed"] = int(time.time() - data["started"]) if data["started"] else 0
+    data["idle_seconds"] = int(time.time() - data["last_activity"]) if data.get("last_activity") else 0
     data.pop("started", None)
+    data.pop("last_activity", None)
     return data
 
 @app.get("/agent/build/download")
