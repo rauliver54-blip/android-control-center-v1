@@ -10,15 +10,22 @@
  const elapsed=document.getElementById('agentBuildElapsed');
  const error=document.getElementById('agentBuildError');
  const download=document.getElementById('agentBuildDownload');
- let poll=null;
+ let poll=null, timer=null, buildStartedAt=null;
  const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+ function startClock(seconds=0){
+  buildStartedAt=Date.now()-seconds*1000;
+  if(timer)clearInterval(timer);
+  const tick=()=>{elapsed.textContent='Прошло: '+fmt(Math.floor((Date.now()-buildStartedAt)/1000));};
+  tick(); timer=setInterval(tick,1000);
+ }
  async function refresh(){
   try{
    const r=await fetch('/agent/build/status',{cache:'no-store'});
    if(!r.ok)throw new Error('Не удалось получить статус ('+r.status+')');
    const d=await r.json();
    panel.hidden=false; message.textContent=d.message||'';
-   elapsed.textContent='Прошло: '+fmt(d.elapsed||0);
+   if((d.state==='running'||d.state==='queued') && buildStartedAt===null)startClock(d.elapsed||0);
+   if(d.state==='done'||d.state==='error'){if(timer){clearInterval(timer);timer=null;} buildStartedAt=null;}
    if(d.state==='running'||d.state==='queued'){
     title.textContent=d.state==='queued'?'В очереди':'Сборка выполняется';
     bar.classList.add('indeterminate'); button.disabled=true;
@@ -37,14 +44,14 @@
   }catch(e){panel.hidden=false;title.textContent='Нет связи с сервером';message.textContent=e.message;bar.classList.remove('indeterminate');}
  }
  form.addEventListener('submit',async e=>{
-  e.preventDefault(); button.disabled=true; download.hidden=true; error.hidden=true;
+  e.preventDefault(); startClock(0); button.disabled=true; download.hidden=true; error.hidden=true;
   error.textContent=''; bar.style.width='8%'; bar.classList.add('indeterminate');
   panel.hidden=false; title.textContent='Отправка задачи'; message.textContent='Запускаем сборку на сервере…';
   try{
    const r=await fetch('/agent/build',{method:'POST'});
    if(!r.ok){const body=await r.text();throw new Error(body.slice(0,1200)||'HTTP '+r.status);}
-   await refresh(); if(poll)clearInterval(poll); poll=setInterval(refresh,2500);
-  }catch(err){title.textContent='Не удалось запустить сборку';message.textContent=err.message;button.disabled=false;bar.classList.remove('indeterminate');}
+   if(poll)clearInterval(poll); poll=setInterval(refresh,2500); refresh();
+  }catch(err){if(timer){clearInterval(timer);timer=null;}buildStartedAt=null;title.textContent='Не удалось запустить сборку';message.textContent=err.message;button.disabled=false;bar.classList.remove('indeterminate');}
  });
  refresh();
 })();
