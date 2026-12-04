@@ -1,5 +1,5 @@
 name: Build Android Agent APK
-run-name: Agent APK ${{ inputs.request_id }}
+run-name: Agent APK ${{ inputs.request_id || github.sha }}
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +23,10 @@ on:
         description: Version code
         required: true
         type: string
+  push:
+    paths:
+      - 'android-agent/**'
+      - '.github/workflows/build-agent-apk.yml'
 permissions:
   contents: read
 jobs:
@@ -50,10 +54,10 @@ jobs:
       - name: Compile Android agent
         working-directory: android-agent
         env:
-          AGENT_APP_NAME: ${{ inputs.app_name }}
-          AGENT_PACKAGE_ID: ${{ inputs.package_id }}
-          AGENT_VERSION_NAME: ${{ inputs.version_name }}
-          AGENT_VERSION_CODE: ${{ inputs.version_code }}
+          AGENT_APP_NAME: ${{ inputs.app_name || 'Control Center Agent' }}
+          AGENT_PACKAGE_ID: ${{ inputs.package_id || 'com.controlcenter.agent' }}
+          AGENT_VERSION_NAME: ${{ inputs.version_name || '0.1.0' }}
+          AGENT_VERSION_CODE: ${{ inputs.version_code || '1' }}
         run: |
           gradle --no-daemon --console=plain assembleDebug \
             -PagentAppName="$AGENT_APP_NAME" \
