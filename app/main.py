@@ -94,7 +94,7 @@ def create_project(request: Request, name: str = Form(...), package: str = Form(
 @app.post("/projects/{pid}/update")
 def update_project(pid: int, request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
     require_admin(request)
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*){1,}", package):
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}", package):
         raise HTTPException(400, "Некорректный Package ID")
     values = (name.strip()[:80], package, app_label.strip()[:50], message.strip()[:300])
     if not all(values):
