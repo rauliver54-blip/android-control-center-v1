@@ -23,10 +23,6 @@ on:
         description: Version code
         required: true
         type: string
-  push:
-    paths:
-      - 'android-agent/**'
-      - '.github/workflows/build-agent-apk.yml'
 permissions:
   contents: read
 jobs:
