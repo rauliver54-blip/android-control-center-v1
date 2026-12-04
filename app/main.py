@@ -676,18 +676,18 @@ async def user_device_heartbeat(request: Request):
         c.execute("INSERT INTO connection_events(user_id,device_id,connected_at) VALUES(?,?,?)", (user["id"], device_id, heartbeat_time))
         if not app_inventory_enabled:
             c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
-                         VALUES(?,?,0,'[]','')
-                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=0,apps_json='[]',checked_at=''""",
+                         VALUES(?,?,FALSE,'[]','')
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=FALSE,apps_json='[]',checked_at=''""",
                       (user["id"], device_id))
         elif isinstance(installed_apps, list):
             c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
-                         VALUES(?,?,1,?,?)
-                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=1,apps_json=excluded.apps_json,checked_at=excluded.checked_at""",
+                         VALUES(?,?,TRUE,?,?)
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=TRUE,apps_json=excluded.apps_json,checked_at=excluded.checked_at""",
                       (user["id"], device_id, apps_json, checked_at))
         else:
             c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
-                         VALUES(?,?,1,'[]','')
-                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=1""",
+                         VALUES(?,?,TRUE,'[]','')
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=TRUE""",
                       (user["id"], device_id))
         c.execute("DELETE FROM connection_events WHERE connected_at < ?", ((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
