@@ -8,12 +8,12 @@
 <section class="design-editor">
 <h3>Дизайн приложения</h3>
 <p class="muted">Выберите шрифт и цвета. Изменения сразу отображаются в предварительном просмотре и попадут в APK.</p>
-<label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans">Без засечек (Sans)</option><option value="serif">С засечками (Serif)</option><option value="monospace">Моноширинный (Monospace)</option></select></label>
+<label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans" {{ 'selected' if not build_settings or build_settings.font == 'sans' else '' }}>Без засечек (Sans)</option><option value="serif" {{ 'selected' if build_settings and build_settings.font == 'serif' else '' }}>С засечками (Serif)</option><option value="monospace" {{ 'selected' if build_settings and build_settings.font == 'monospace' else '' }}>Моноширинный (Monospace)</option></select></label>
 <div class="design-colors">
-<label>Фон приложения<input type="color" id="agentBackground" value="#101827"></label>
-<label>Фон карточек<input type="color" id="agentSurface" value="#1B2638"></label>
-<label>Основной цвет<input type="color" id="agentPrimary" value="#5578F6"></label>
-<label>Цвет текста<input type="color" id="agentText" value="#F3F6FC"></label>
+<label>Фон приложения<input type="color" id="agentBackground" value="{{ build_settings.background if build_settings else '#101827' }}"></label>
+<label>Фон карточек<input type="color" id="agentSurface" value="{{ build_settings.surface if build_settings else '#1B2638' }}"></label>
+<label>Основной цвет<input type="color" id="agentPrimary" value="{{ build_settings.primary if build_settings else '#5578F6' }}"></label>
+<label>Цвет текста<input type="color" id="agentText" value="{{ build_settings.text if build_settings else '#F3F6FC' }}"></label>
 </div>
 <div class="design-preview" id="agentDesignPreview">
 <div class="preview-title">Ратник</div><p>Войдите или создайте учебную учётную запись</p>
@@ -22,7 +22,7 @@
 </div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
 </section>
-<p class="muted">Сейчас формируется отладочный APK (Debug). Подпись релизной версии и загрузка собственной иконки будут добавлены отдельно.</p>
+<p class="muted">Выбранные шрифт и цвета сохраняются после запуска сборки и автоматически подставляются при следующем открытии панели. Сейчас формируется отладочный APK (Debug); загрузка собственной иконки и релизная подпись пока не поддерживаются.</p>
 <button id="agentBuildButton" type="submit">Собрать APK с этими настройками</button></form><div id="agentBuildStatus" class="build-status" role="status" aria-live="polite" hidden>
 <strong id="agentBuildTitle">Подготовка…</strong><p id="agentBuildMessage">Ожидание ответа сервера</p>
 <div class="build-track"><span id="agentBuildBar"></span></div>
