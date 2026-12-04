@@ -128,7 +128,7 @@ rootProject.name = 'GeneratedApp'
 include ':app'
 """)
     (folder / "build.gradle").write_text("plugins { id 'com.android.application' version '8.7.3' apply false }\n")
-    (folder / "gradle.properties").write_text("org.gradle.jvmargs=-Xmx384m -XX:MaxMetaspaceSize=192m -Dfile.encoding=UTF-8\\norg.gradle.workers.max=1\\norg.gradle.parallel=false\\nandroid.useAndroidX=true\\n")
+    (folder / "gradle.properties").write_text("org.gradle.jvmargs=-Xmx384m -XX:MaxMetaspaceSize=192m -Dfile.encoding=UTF-8\norg.gradle.workers.max=1\norg.gradle.parallel=false\nandroid.useAndroidX=true\n")
     (folder / "app/build.gradle").write_text(f"""plugins {{ id 'com.android.application' }}
 android {{
  namespace '{package}'
