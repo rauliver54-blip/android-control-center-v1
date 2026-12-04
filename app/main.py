@@ -32,6 +32,7 @@ def init():
         CREATE TABLE IF NOT EXISTS projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, package TEXT NOT NULL, app_label TEXT NOT NULL, message TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, message TEXT NOT NULL, created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS agent_build_requests(id INTEGER PRIMARY KEY, request_id TEXT NOT NULL, created TEXT NOT NULL);
         """)
         cols = [r["name"] for r in c.execute("PRAGMA table_info(devices)").fetchall()]
         if "last_seen" not in cols:
@@ -206,10 +207,19 @@ def github_request(path, method="GET", payload=None, binary=False):
     except Exception as exc:
         raise RuntimeError(f"GitHub API недоступен: {exc}") from exc
 
+def latest_build_request():
+    with conn() as c:
+        row = c.execute("SELECT request_id FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
+    return row["request_id"] if row else None
+
 def latest_agent_run():
-    path = f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/runs?per_page=5"
+    path = f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/runs?per_page=10"
     data = github_request(path)
     runs = data.get("workflow_runs", [])
+    request_id = latest_build_request()
+    if request_id:
+        expected = f"Agent APK {request_id}"
+        return next((run for run in runs if run.get("display_title") == expected), None)
     return runs[0] if runs else None
 
 def build_progress(run):
@@ -255,6 +265,8 @@ def build_agent(request: Request):
         request_id = secrets.token_hex(6)
         github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
                        method="POST", payload={"ref": "main", "inputs": {"request_id": request_id}})
+        with conn() as c:
+            c.execute("INSERT INTO agent_build_requests(request_id,created) VALUES(?,?)", (request_id, now()))
         log(f"Запущена сборка Android-агента через GitHub Actions ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
     except Exception as exc:
@@ -269,6 +281,10 @@ def agent_build_status(request: Request):
     try:
         run = latest_agent_run()
         if not run:
+            if latest_build_request():
+                return {"state": "queued", "message": "GitHub Actions регистрирует задачу сборки",
+                        "stage": "Ожидание runner", "progress": 2,
+                        "current_task": "Ожидание появления запуска в GitHub Actions", "log_tail": [], "elapsed": 0}
             return {"state": "idle", "message": "Сборка ещё не запускалась", "stage": "Ожидание",
                     "progress": 0, "current_task": "Ожидание запуска GitHub Actions", "log_tail": []}
         state, stage, task, progress, logs = build_progress(run)
