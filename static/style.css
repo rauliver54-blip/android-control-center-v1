@@ -11,3 +11,12 @@ button:disabled{opacity:.6;cursor:wait}
 
 /* Keep the HTML hidden attribute authoritative over component display rules. */
 [hidden]{display:none!important}
+
+.build-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.build-health{font-size:13px;margin:10px 0;color:#a9c8ff}
+.build-health.warning{color:#ffd18a}.build-health.good{color:#9be0b0}
+.build-steps{margin:12px 0;padding-left:25px;display:grid;gap:7px;color:#8392aa;font-size:13px}
+.build-steps li.active{color:#b9d0ff;font-weight:700}
+.build-steps li.complete{color:#9be0b0}
+.build-log summary{cursor:pointer;color:#b9c6dc;font-size:13px}
+.build-log pre{max-height:220px}
