@@ -67,6 +67,10 @@ def init_auth_storage():
                 ("sdk", "INTEGER NOT NULL DEFAULT 0"), ("battery_level", "INTEGER NOT NULL DEFAULT -1"),
                 ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'")]:
                 c.execute(f"ALTER TABLE user_devices ADD COLUMN IF NOT EXISTS {column} {definition}")
+            c.execute("""CREATE TABLE IF NOT EXISTS notification_events(
+                id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL,
+                title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)""")
         else:
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
@@ -74,6 +78,7 @@ def init_auth_storage():
             cols = [r["name"] for r in c.execute("PRAGMA table_info(user_devices)").fetchall()]
             for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'")]:
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
+            c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
 
 
 def init():
@@ -565,17 +570,49 @@ async def user_device_heartbeat(request: Request):
                   (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
+@app.post("/agent/notifications")
+async def receive_device_notification(request: Request):
+    user = _authenticated_user(request)
+    body = await request.json()
+    device_id = str(body.get("device_id", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
+        raise HTTPException(400, "Некорректный идентификатор устройства")
+    package_name = str(body.get("package_name", "")).strip()[:180]
+    app_name = str(body.get("app_name", "")).strip()[:100]
+    title = str(body.get("title", "")).strip()[:300]
+    message = str(body.get("text", "")).strip()[:1200]
+    posted_at = str(body.get("posted_at", "")).strip()[:40] or now()
+    if not package_name or not app_name or not (title or message):
+        raise HTTPException(400, "Недостаточно данных уведомления")
+    with auth_conn() as c:
+        device = c.execute("SELECT id FROM user_devices WHERE user_id=? AND device_id=?",
+                           (user["id"], device_id)).fetchone()
+        if not device:
+            raise HTTPException(403, "Устройство не связано с этой учётной записью")
+        c.execute("""INSERT INTO notification_events(user_id,device_id,package_name,app_name,title,body,posted_at,received_at)
+                     VALUES(?,?,?,?,?,?,?,?)""",
+                  (user["id"], device_id, package_name, app_name, title, message, posted_at, now()))
+        c.execute("""DELETE FROM notification_events WHERE user_id=? AND device_id=?
+                     AND id NOT IN (SELECT id FROM notification_events WHERE user_id=? AND device_id=? ORDER BY id DESC LIMIT 500)""",
+                  (user["id"], device_id, user["id"], device_id))
+    return {"status": "ok"}
+
 @app.get("/devices/account/{device_id}", response_class=HTMLResponse)
 def account_device_detail(device_id: int, request: Request):
     require_admin(request)
     with auth_conn() as c:
         device = c.execute("""SELECT d.*, u.email AS account_email FROM user_devices d
             JOIN users u ON u.id=d.user_id WHERE d.id=?""", (device_id,)).fetchone()
+        notifications = []
+        if device:
+            notifications = c.execute("""SELECT app_name,title,body,posted_at,received_at
+                FROM notification_events WHERE user_id=? AND device_id=?
+                ORDER BY id DESC LIMIT 100""", (device["user_id"], device["device_id"])).fetchall()
     if not device: raise HTTPException(404, "Устройство не найдено")
     item = dict(device)
     try: item["permissions"] = json.loads(item.get("permissions_json") or "{}")
     except Exception: item["permissions"] = {}
-    return templates.TemplateResponse("device.html", {"request": request, "device": item})
+    return templates.TemplateResponse("device.html", {"request": request, "device": item, "notifications": notifications})
 
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
