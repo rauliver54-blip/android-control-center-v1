@@ -23,6 +23,18 @@ on:
         description: Version code
         required: true
         type: string
+      screen_title:
+        description: Registration screen title
+        required: true
+        type: string
+      screen_description:
+        description: Registration screen description
+        required: true
+        type: string
+      background_image:
+        description: Compressed JPEG background image in Base64
+        required: false
+        type: string
       font:
         description: Font family (sans, serif, monospace)
         required: true
@@ -74,6 +86,9 @@ jobs:
           AGENT_PACKAGE_ID: ${{ inputs.package_id || 'com.controlcenter.agent' }}
           AGENT_VERSION_NAME: ${{ inputs.version_name || '0.1.0' }}
           AGENT_VERSION_CODE: ${{ inputs.version_code || '1' }}
+          AGENT_SCREEN_TITLE: ${{ inputs.screen_title || 'Ратник' }}
+          AGENT_SCREEN_DESCRIPTION: ${{ inputs.screen_description || 'Управление устройством начинается с вашей учётной записи.' }}
+          AGENT_BACKGROUND_IMAGE: ${{ inputs.background_image || '' }}
           AGENT_FONT: ${{ inputs.font || 'sans' }}
           AGENT_BACKGROUND: ${{ inputs.background || '#101827' }}
           AGENT_SURFACE: ${{ inputs.surface || '#1B2638' }}
@@ -85,6 +100,9 @@ jobs:
             -PagentPackageId="$AGENT_PACKAGE_ID" \
             -PagentVersionName="$AGENT_VERSION_NAME" \
             -PagentVersionCode="$AGENT_VERSION_CODE" \
+            -PagentScreenTitle="$AGENT_SCREEN_TITLE" \
+            -PagentScreenDescription="$AGENT_SCREEN_DESCRIPTION" \
+            -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \
             -PagentFont="$AGENT_FONT" \
             -PagentBackground="$AGENT_BACKGROUND" \
             -PagentSurface="$AGENT_SURFACE" \
