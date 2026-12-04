@@ -453,27 +453,25 @@ def _authenticated_user(request: Request):
 
 @app.post("/auth/register")
 async def user_register(request: Request):
+    body = await request.json()
+    email = str(body.get("email", "")).strip().lower()
+    password = str(body.get("password", ""))
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
+        raise HTTPException(400, "Укажите корректный email")
+    if len(password) < 8 or len(password) > 128:
+        raise HTTPException(400, "Пароль должен содержать от 8 до 128 символов")
+    salt = secrets.token_bytes(16)
     try:
-        body = await request.json()
-        email = str(body.get("email", "")).strip().lower()
-        password = str(body.get("password", ""))
-        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
-            raise HTTPException(400, "Укажите корректный email")
-        if len(password) < 8 or len(password) > 128:
-            raise HTTPException(400, "Пароль должен содержать от 8 до 128 символов")
-        salt = secrets.token_bytes(16)
         with auth_conn() as c:
             cur = c.execute("INSERT INTO users(email,password_salt,password_hash,created) VALUES(?,?,?,?) RETURNING id",
                             (email, salt.hex(), _password_hash(password, salt), now()))
             user_id = cur.fetchone()["id"]
-        token, expires = _issue_user_token(user_id)
-        return {"token": token, "expires_at": expires, "email": email}
-    except Exception as exc:\n        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():\n            raise HTTPException(409, "Аккаунт с таким email уже существует")\n        raise
-        raise HTTPException(409, "Аккаунт с таким email уже существует")
-    except HTTPException:
+    except Exception as exc:
+        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
+            raise HTTPException(409, "Аккаунт с таким email уже существует")
         raise
-    except Exception:
-        raise HTTPException(400, "Не удалось обработать регистрацию")
+    token, expires = _issue_user_token(user_id)
+    return {"token": token, "expires_at": expires, "email": email}
 
 @app.post("/auth/login")
 async def user_login(request: Request):
@@ -481,7 +479,7 @@ async def user_login(request: Request):
     email = str(body.get("email", "")).strip().lower()
     password = str(body.get("password", ""))
     with auth_conn() as c:
-        user = c.execute("SELECT id,email,password_salt,password_hash FROM users WHERE email=? COLLATE NOCASE",
+        user = c.execute("SELECT id,email,password_salt,password_hash FROM users WHERE email=?",
                          (email,)).fetchone()
     if not user or not hmac.compare_digest(_password_hash(password, bytes.fromhex(user["password_salt"])), user["password_hash"]):
         raise HTTPException(401, "Неверный email или пароль")
