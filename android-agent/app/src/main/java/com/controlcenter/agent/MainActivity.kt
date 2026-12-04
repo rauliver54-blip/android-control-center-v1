@@ -286,8 +286,42 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun showConnected() {
-        status.text = "Выполнен вход: ${prefs.getString("email", "")}\nУстройство связано с аккаунтом."
+    private fun startHeartbeat() {
+        val heartbeat = OneTimeWorkRequestBuilder<HeartbeatWorker>().build()
+        val periodic = PeriodicWorkRequestBuilder<HeartbeatWorker>(15, TimeUnit.MINUTES).build()
+        WorkManager.getInstance(this).enqueue(heartbeat)
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("device-heartbeat", ExistingPeriodicWorkPolicy.UPDATE, periodic)
+    }
+
+    private fun showLoadingScreen() {
+        loadingAnimator?.cancel()
+        val root = FrameLayout(this).apply { setBackgroundColor(bg) }
+        val hasImage = resources.getIdentifier("agent_background", "drawable", packageName) != 0
+        if (hasImage) {
+            val image = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageResource(resources.getIdentifier("agent_background", "drawable", packageName)) }
+            root.addView(image, FrameLayout.LayoutParams(-1, -1))
+            root.addView(View(this).apply { setBackgroundColor(bg.withAlpha(125)) }, FrameLayout.LayoutParams(-1, -1))
+        }
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), dp(28), dp(28), dp(28)) }
+        val brand = TextView(this).apply { text = "RATNIK  /  SECURE DEVICE"; textSize = 11f; letterSpacing = 0.12f; gravity = Gravity.CENTER; setTextColor(primary); typeface = Typeface.create(font, Typeface.BOLD) }
+        val title = TextView(this).apply { text = getString(R.string.design_screen_title); textSize = 30f; gravity = Gravity.CENTER; setTextColor(foreground); typeface = Typeface.create(font, Typeface.BOLD) }
+        val description = TextView(this).apply { text = getString(R.string.design_screen_description); textSize = 14f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(190)); typeface = font }
+        val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(22), dp(24), dp(22), dp(22)); background = rounded(surface, 22) }
+        val loadingTitle = TextView(this).apply { text = "Приложение загружается"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(foreground); typeface = Typeface.create(font, Typeface.BOLD) }
+        val loadingHint = TextView(this).apply { text = "Подготавливаем рабочее пространство…"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(175)); typeface = font }
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0; progressTintList = ColorStateList.valueOf(primary); progressBackgroundTintList = ColorStateList.valueOf(foreground.withAlpha(35)) }
+        card.addView(loadingTitle, matchWrap())
+        card.addView(loadingHint, marginParams(top = 8, bottom = 20))
+        card.addView(progress, LinearLayout.LayoutParams(-1, dp(7)))
+        val connection = TextView(this).apply { text = "Устройство авторизовано · соединение установлено"; textSize = 11f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(145)); typeface = font }
+        content.addView(brand, matchWrap())
+        content.addView(title, marginParams(top = 14))
+        content.addView(description, marginParams(top = 7, bottom = 28))
+        content.addView(card, matchWrap())
+        content.addView(connection, marginParams(top = 16))
+        root.addView(content, FrameLayout.LayoutParams(-1, -1))
+        setContentView(root)
+        loadingAnimator = ValueAnimator.ofInt(0, 100).apply { duration = 2400L; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.RESTART; interpolator = LinearInterpolator(); addUpdateListener { progress.progress = it.animatedValue as Int }; start() }
     }
 
     private fun postJson(url: String, payload: JSONObject, token: String?): JSONObject {
