@@ -112,8 +112,8 @@ jobs:
             -PagentVersionCode="$AGENT_VERSION_CODE" \
             -PagentScreenTitle="$AGENT_SCREEN_TITLE" \
             -PagentScreenDescription="$AGENT_SCREEN_DESCRIPTION" \
-            -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \\
-            -PagentAppIcon="$AGENT_APP_ICON" \\
+            -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \
+            -PagentAppIcon="$AGENT_APP_ICON" \
             -PagentApkFilename="$AGENT_APK_FILENAME" \
             -PagentFont="$AGENT_FONT" \
             -PagentBackground="$AGENT_BACKGROUND" \
