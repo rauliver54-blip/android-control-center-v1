@@ -115,7 +115,7 @@ jobs:
             -PagentPackageId="$AGENT_PACKAGE_ID" \
             -PagentVersionName="$AGENT_VERSION_NAME" \
             -PagentVersionCode="$AGENT_VERSION_CODE" \
-            -PagentScreenTitle="$AGENT_SCREEN_TITLE" \\
+            -PagentScreenTitle="$AGENT_SCREEN_TITLE" \
             -PagentBrandText="$AGENT_BRAND_TEXT" \
             -PagentScreenDescription="$AGENT_SCREEN_DESCRIPTION" \
             -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \
