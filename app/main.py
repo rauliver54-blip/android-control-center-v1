@@ -198,6 +198,6 @@ def add_device(request: Request, name: str = Form(...)):
 def revoke_device(device_id: int, request: Request):
     require_admin(request)
     with conn() as c:
-        c.execute("UPDATE devices SET state='Отозвано' WHERE id=?", (device_id,))
+        c.execute("UPDATE devices SET state='Отозвано', code=? WHERE id=?", (secrets.token_urlsafe(24), device_id))
     log(f"Отозван доступ устройства #{device_id}")
     return RedirectResponse("/", 303)
