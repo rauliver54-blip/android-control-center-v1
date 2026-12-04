@@ -34,10 +34,18 @@ class HeartbeatWorker(context: Context, params: WorkerParameters) : Worker(conte
             val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
             val batteryPercent = if (level >= 0 && scale > 0) level * 100 / scale else -1
-            val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
-                applicationContext.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED
+            val enabledListeners = Settings.Secure.getString(
+                applicationContext.contentResolver, "enabled_notification_listeners"
+            ) ?: ""
+            val listenerComponent = android.content.ComponentName(
+                applicationContext, DeviceNotificationListener::class.java
+            ).flattenToString()
+            val notificationAccessGranted = enabledListeners.split(':').any {
+                it.equals(listenerComponent, ignoreCase = true)
+            }
             val permissions = JSONObject()
-                .put("notifications", notificationsGranted)
+                .put("notifications", notificationAccessGranted)
+                .put("notification_access", notificationAccessGranted)
                 .put("screen_capture", false)
                 .put("sms", false)
             @Suppress("DEPRECATION")
