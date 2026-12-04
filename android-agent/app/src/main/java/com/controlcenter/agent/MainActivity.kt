@@ -443,12 +443,18 @@ class MainActivity : Activity() {
 
     private fun showAppInventorySettingsDialog() {
         val enabled = prefs.getBoolean("app_inventory_enabled", false)
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(if (enabled) "Проверка приложений включена" else "Проверка приложений выключена")
-            .setMessage(if (enabled) "Можно отключить проверку. При следующей синхронизации список приложений будет очищен из панели." else "Можно включить ежедневную проверку ограниченного списка приложений. Результат будет виден в панели устройства.")
+            .setMessage(if (enabled) "Можно отключить проверку или запустить её немедленно. При отключении список приложений будет очищен из панели после следующей синхронизации." else "Можно включить ежедневную проверку ограниченного списка приложений. Результат будет виден в панели устройства.")
             .setPositiveButton(if (enabled) "Отключить" else "Включить") { _, _ -> setAppInventoryEnabled(!enabled) }
             .setNegativeButton("Закрыть", null)
-            .show()
+        if (enabled) {
+            dialog.setNeutralButton("Проверить сейчас") { _, _ ->
+                prefs.edit().putLong("app_inventory_last_scan", 0L).apply()
+                startHeartbeat()
+            }
+        }
+        dialog.show()
     }
 
     override fun onResume() {
