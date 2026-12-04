@@ -177,7 +177,7 @@ def build(pid: int, request: Request):
 AGENT_BUILD = {
     "state": "idle", "message": "Сборка ещё не запускалась", "error": "",
     "started": None, "stage": "Ожидание", "progress": 0,
-    "last_activity": None, "log_tail": []
+    "last_activity": None, "log_tail": [], "current_task": "Ожидание вывода Gradle"
 }
 AGENT_BUILD_LOCK = threading.Lock()
 AGENT_APK = BASE / "android-agent/app/build/outputs/apk/debug/app-debug.apk"
@@ -193,15 +193,19 @@ def update_build(**values):
 
 def classify_gradle_line(line):
     low = line.lower()
-    if "download" in low or "resolve" in low or "https://" in low or "resource missing" in low:
+    task_match = re.search(r">\\s*task\\s+(:[a-z0-9_:]+)", low)
+    task = task_match.group(1) if task_match else ""
+    if any(word in low for word in ("download", "resolve", "https://", "resource missing")) or "dependencies" in task:
         return "Загрузка зависимостей", 25
-    if "compile" in low or "kotlin" in low or "javac" in low:
+    if any(word in task for word in ("check", "lint", "validate")) or "starting a gradle daemon" in low or "initializ" in low:
+        return "Проверка Gradle и Android SDK", 15
+    if any(word in task for word in ("compile", "kotlin", "javac")) or any(word in low for word in ("compile", "kotlin", "javac")):
         return "Компиляция исходного кода", 55
-    if any(word in low for word in ("package", "merge", "assemble", "dex", "process", "bundle")):
+    if any(word in task for word in ("merge", "package", "assemble", "dex", "process", "bundle", "compress", "optimize")):
         return "Формирование APK", 78
     if "build successful" in low:
         return "Проверка APK", 92
-    if "starting a gradle daemon" in low or "daemon" in low or "initializ" in low:
+    if "daemon" in low:
         return "Проверка Gradle и Android SDK", 12
     return None
 
@@ -209,7 +213,7 @@ def run_agent_build():
     started = time.time()
     update_build(state="running", message="Подготовка Android-проекта…", error="",
                  started=started, stage="Подготовка проекта", progress=5,
-                 last_activity=started, log_tail=[])
+                 last_activity=started, log_tail=[], current_task="Подготовка исходников Android-агента")
     try:
         folder = BASE / "android-agent"
         AGENT_APK.parent.mkdir(parents=True, exist_ok=True)
@@ -251,6 +255,7 @@ def run_agent_build():
                 tail = (tail + [line[:400]])[-10:]
                 AGENT_BUILD["log_tail"] = tail
                 AGENT_BUILD["last_activity"] = time.time()
+                AGENT_BUILD["current_task"] = line[:240]
                 if detected:
                     AGENT_BUILD["stage"], AGENT_BUILD["progress"] = detected
                     AGENT_BUILD["message"] = detected
