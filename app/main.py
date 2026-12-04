@@ -37,6 +37,15 @@ def init():
         cols = [r["name"] for r in c.execute("PRAGMA table_info(devices)").fetchall()]
         if "last_seen" not in cols:
             c.execute("ALTER TABLE devices ADD COLUMN last_seen TEXT")
+        build_cols = [r["name"] for r in c.execute("PRAGMA table_info(agent_build_requests)").fetchall()]
+        for column, sql_type, default in [
+            ("app_name", "TEXT", "'Control Center Agent'"),
+            ("package_id", "TEXT", "'com.controlcenter.agent'"),
+            ("version_name", "TEXT", "'0.1.0'"),
+            ("version_code", "INTEGER", "1")
+        ]:
+            if column not in build_cols:
+                c.execute(f"ALTER TABLE agent_build_requests ADD COLUMN {column} {sql_type} NOT NULL DEFAULT {default}")
 
 def log(message):
     with conn() as c:
@@ -209,16 +218,16 @@ def github_request(path, method="GET", payload=None, binary=False):
 
 def latest_build_request():
     with conn() as c:
-        row = c.execute("SELECT request_id FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
-    return row["request_id"] if row else None
+        row = c.execute("SELECT * FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
+    return dict(row) if row else None
 
 def latest_agent_run():
     path = f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/runs?per_page=10"
     data = github_request(path)
     runs = data.get("workflow_runs", [])
-    request_id = latest_build_request()
-    if request_id:
-        expected = f"Agent APK {request_id}"
+    request = latest_build_request()
+    if request:
+        expected = f"Agent APK {request['request_id']}"
         return next((run for run in runs if run.get("display_title") == expected), None)
     return runs[0] if runs else None
 
@@ -255,20 +264,42 @@ def build_progress(run):
     return "error", "Ошибка сборки", f"GitHub Actions завершился: {conclusion or status}", 0, []
 
 @app.post("/agent/build")
-def build_agent(request: Request):
+async def build_agent(request: Request):
     require_admin(request)
     try:
+        body = await request.json()
+        app_name = str(body.get("app_name", "Control Center Agent")).strip()
+        package_id = str(body.get("package_id", "com.controlcenter.agent")).strip()
+        version_name = str(body.get("version_name", "0.1.0")).strip()
+        try:
+            version_code = int(body.get("version_code", 1))
+        except (TypeError, ValueError):
+            raise HTTPException(400, "Код версии должен быть целым числом")
+        if not app_name or len(app_name) > 50 or any(ord(ch) < 32 for ch in app_name):
+            raise HTTPException(400, "Название приложения: от 1 до 50 символов")
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*){1,}", package_id):
+            raise HTTPException(400, "Package ID должен выглядеть как com.example.app")
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,31}", version_name):
+            raise HTTPException(400, "Версия должна содержать до 32 символов: цифры, точки или дефисы")
+        if version_code < 1 or version_code > 2100000000:
+            raise HTTPException(400, "Код версии должен быть от 1 до 2100000000")
         latest = latest_agent_run()
         if latest and latest.get("status") in ("queued", "in_progress"):
-            state, stage, task, progress, logs = build_progress(latest)
-            return {"state": state, "message": "Сборка уже выполняется", "run_id": latest["id"]}
+            return {"state": "running", "message": "Сборка уже выполняется", "run_id": latest["id"]}
         request_id = secrets.token_hex(6)
+        inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
+                  "version_name": version_name, "version_code": str(version_code)}
         github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
-                       method="POST", payload={"ref": "main", "inputs": {"request_id": request_id}})
+                       method="POST", payload={"ref": "main", "inputs": inputs})
         with conn() as c:
-            c.execute("INSERT INTO agent_build_requests(request_id,created) VALUES(?,?)", (request_id, now()))
-        log(f"Запущена сборка Android-агента через GitHub Actions ({request_id})")
+            c.execute("""INSERT INTO agent_build_requests
+                (request_id,created,app_name,package_id,version_name,version_code)
+                VALUES(?,?,?,?,?,?)""",
+                (request_id, now(), app_name, package_id, version_name, version_code))
+        log(f"Запущена сборка APK: {app_name} · {package_id} · v{version_name} ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
+    except HTTPException:
+        raise
     except Exception as exc:
         raise HTTPException(503, str(exc))
 
