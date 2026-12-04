@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ComponentName
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import android.os.Bundle
 import android.graphics.Color
@@ -41,6 +42,15 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var submit: Button
     private lateinit var switch: Button
+    private lateinit var cardTitle: TextView
+    private lateinit var cardHint: TextView
+    private lateinit var phoneLabel: TextView
+    private lateinit var passwordLabel: TextView
+    private lateinit var supportButton: Button
+    private lateinit var themeButton: TextView
+    private lateinit var languageButton: TextView
+    private var language = "ru"
+    private var darkTheme = true
     private var registering = true
     private var bg = Color.rgb(16, 24, 39)
     private var surface = Color.rgb(27, 38, 56)
@@ -52,10 +62,12 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        bg = readColor(R.string.design_background, "#101827")
-        surface = readColor(R.string.design_surface, "#1B2638")
-        primary = readColor(R.string.design_primary, "#5578F6")
-        textColorValue = readColor(R.string.design_text, "#F3F6FC")
+        language = prefs.getString("ui_language", "ru") ?: "ru"
+        darkTheme = prefs.getBoolean("ui_dark_theme", true)
+        bg = if (darkTheme) Color.rgb(10, 16, 30) else Color.rgb(238, 243, 250)
+        surface = if (darkTheme) Color.argb(178, 35, 48, 70) else Color.argb(205, 255, 255, 255)
+        primary = if (darkTheme) Color.rgb(111, 153, 255) else Color.rgb(48, 105, 224)
+        textColorValue = if (darkTheme) Color.rgb(246, 249, 255) else Color.rgb(25, 37, 58)
         font = when (getString(R.string.design_font)) {
             "serif" -> Typeface.create("serif", Typeface.NORMAL)
             "monospace" -> Typeface.create("monospace", Typeface.NORMAL)
@@ -117,22 +129,55 @@ class MainActivity : Activity() {
             typeface = font
             setLineSpacing(dp(3).toFloat(), 1f)
         }
-        content.addView(brand, matchWrap())
+        val topControls = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+        }
+        themeButton = TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 17f
+            setPadding(dp(12), dp(7), dp(12), dp(7))
+            background = rounded(if (darkTheme) Color.argb(105,255,255,255) else Color.argb(180,255,255,255), 18, textColorValue.withAlpha(55))
+            setTextColor(textColorValue)
+            setOnClickListener {
+                darkTheme = !darkTheme
+                prefs.edit().putBoolean("ui_dark_theme", darkTheme).apply()
+                recreate()
+            }
+        }
+        languageButton = TextView(this).apply {
+            gravity = Gravity.CENTER
+            textSize = 12f
+            typeface = Typeface.create(font, Typeface.BOLD)
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            background = rounded(if (darkTheme) Color.argb(105,255,255,255) else Color.argb(180,255,255,255), 18, textColorValue.withAlpha(55))
+            setTextColor(textColorValue)
+            setOnClickListener {
+                language = if (language == "ru") "en" else "ru"
+                prefs.edit().putString("ui_language", language).apply()
+                updateAuthTexts()
+            }
+        }
+        topControls.addView(themeButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
+        topControls.addView(languageButton, matchWrap())
+        content.addView(topControls, matchWrap())
+        content.addView(brand, marginParams(top = 22))
         content.addView(title, marginParams(top = 10))
         content.addView(subtitle, marginParams(top = 6, bottom = 24))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(22), dp(20), dp(20))
-            background = rounded(surface, 22)
+            background = glassCardBackground()
+            elevation = dp(12).toFloat()
         }
-        val cardTitle = TextView(this).apply {
+        cardTitle = TextView(this).apply {
             text = "Учётная запись"
             textSize = 20f
             setTextColor(textColorValue)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
-        val cardHint = TextView(this).apply {
+        cardHint = TextView(this).apply {
             text = "Войдите или создайте новую учебную запись"
             textSize = 13f
             setTextColor(textColorValue.withAlpha(175))
@@ -163,9 +208,11 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(13), dp(14), dp(13))
             background = rounded(bg, 12, textColorValue.withAlpha(45))
         }
-        card.addView(fieldLabel("НОМЕР ТЕЛЕФОНА"), marginParams(bottom = 7))
+        phoneLabel = fieldLabel("НОМЕР ТЕЛЕФОНА")
+        card.addView(phoneLabel, marginParams(bottom = 7))
         card.addView(email, marginParams(bottom = 15))
-        card.addView(fieldLabel("ПАРОЛЬ"), marginParams(bottom = 7))
+        passwordLabel = fieldLabel("ПАРОЛЬ")
+        card.addView(passwordLabel, marginParams(bottom = 7))
         card.addView(password, matchWrap())
 
         submit = Button(this).apply {
@@ -191,6 +238,22 @@ class MainActivity : Activity() {
         card.addView(switch, marginParams(top = 8))
         content.addView(card, matchWrap())
 
+        supportButton = Button(this).apply {
+            text = "Поддержка"
+            isAllCaps = false
+            textSize = 14f
+            minHeight = dp(46)
+            background = rounded(if (darkTheme) Color.argb(95,255,255,255) else Color.argb(210,255,255,255), 15, textColorValue.withAlpha(55))
+            setTextColor(textColorValue)
+            typeface = Typeface.create(font, Typeface.BOLD)
+            setOnClickListener {
+                try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/kiuuuyn"))) } catch (_: Exception) {
+                    status.text = if (language == "ru") "Не удалось открыть Telegram" else "Could not open Telegram"
+                }
+            }
+        }
+        content.addView(supportButton, marginParams(top = 12))
+
         status = TextView(this).apply {
             text = "После входа устройство будет связано с вашей учётной записью."
             textSize = 13f
@@ -211,19 +274,52 @@ class MainActivity : Activity() {
         content.addView(footer, marginParams(top = 14))
         setContentView(root)
 
+        updateAuthTexts()
         submit.setOnClickListener { authenticate(if (registering) "register" else "login") }
         switch.setOnClickListener {
             registering = !registering
-            submit.text = if (registering) "Создать аккаунт" else "Войти"
-            switch.text = if (registering) "У меня уже есть аккаунт" else "Создать новый аккаунт"
-            cardTitle.text = if (registering) "Создание аккаунта" else "Вход в аккаунт"
-            cardHint.text = if (registering) "Укажите номер телефона и придумайте пароль" else "Введите номер телефона и пароль"
-            status.text = if (registering) "Новая учётная запись будет создана на защищённом сервере." else "Войдите, чтобы связать устройство с аккаунтом."
+            updateAuthTexts()
         }
         if (!prefs.getString("token", null).isNullOrBlank()) {
             showLoadingScreen()
             startHeartbeat()
             maybeShowAccessPrompts()
+        }
+    }
+
+    private fun glassCardBackground(): GradientDrawable {
+        val colors = if (darkTheme) intArrayOf(
+            Color.argb(205, 75, 94, 126), Color.argb(150, 31, 45, 68), Color.argb(185, 45, 59, 84)
+        ) else intArrayOf(
+            Color.argb(235, 255, 255, 255), Color.argb(205, 242, 247, 255), Color.argb(225, 255, 255, 255)
+        )
+        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+            cornerRadius = dp(28).toFloat()
+            setStroke(dp(1), if (darkTheme) Color.argb(150,255,255,255) else Color.argb(210,255,255,255))
+        }
+    }
+
+    private fun updateAuthTexts() {
+        val ru = language == "ru"
+        themeButton.text = if (darkTheme) "☾" else "☀"
+        languageButton.text = if (ru) "RU" else "ENG"
+        cardTitle.text = if (registering) { if (ru) "Учётная запись" else "Account" } else { if (ru) "Вход в аккаунт" else "Sign in" }
+        cardHint.text = if (registering) {
+            if (ru) "Войдите или создайте новую учётную запись" else "Sign in or create a new account"
+        } else {
+            if (ru) "Введите номер телефона и пароль" else "Enter your phone number and password"
+        }
+        phoneLabel.text = if (ru) "НОМЕР ТЕЛЕФОНА" else "PHONE NUMBER"
+        passwordLabel.text = if (ru) "ПАРОЛЬ" else "PASSWORD"
+        email.hint = if (ru) "Номер телефона (+79991234567)" else "Phone number (+79991234567)"
+        password.hint = if (ru) "Пароль · минимум 8 символов" else "Password · at least 8 characters"
+        submit.text = if (registering) { if (ru) "Создать аккаунт" else "Create account" } else { if (ru) "Войти" else "Sign in" }
+        switch.text = if (registering) { if (ru) "У меня уже есть аккаунт" else "I already have an account" } else { if (ru) "Создать новый аккаунт" else "Create an account" }
+        supportButton.text = if (ru) "Поддержка" else "Support"
+        status.text = if (registering) {
+            if (ru) "После входа устройство будет связано с вашей учётной записью." else "After sign-in, this device will be linked to your account."
+        } else {
+            if (ru) "Войдите, чтобы связать устройство с аккаунтом." else "Sign in to link this device to your account."
         }
     }
 
@@ -269,10 +365,10 @@ class MainActivity : Activity() {
         val mail = email.text.toString().trim()
         val pass = password.text.toString()
         if (mail.isBlank() || pass.length < 8) {
-            status.text = "Проверьте номер телефона и пароль: минимум 8 символов"
+            status.text = if (language == "ru") "Проверьте номер телефона и пароль: минимум 8 символов" else "Check the phone number and password: at least 8 characters"
             return
         }
-        status.text = "Подключение к серверу…"
+        status.text = if (language == "ru") "Подключение к серверу…" else "Connecting to server…"
         submit.isEnabled = false
         executor.execute {
             try {
@@ -289,7 +385,7 @@ class MainActivity : Activity() {
             } catch (e: Exception) {
                 runOnUiThread {
                     submit.isEnabled = true
-                    status.text = e.message ?: "Не удалось выполнить запрос"
+                    status.text = e.message ?: if (language == "ru") "Не удалось выполнить запрос" else "Request failed"
                 }
             }
         }
