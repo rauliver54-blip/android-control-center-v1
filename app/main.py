@@ -89,7 +89,7 @@ def init():
             ("text", "TEXT", "'#F3F6FC'")
         ]:
             if column not in build_cols:
-                c.execute(f"ALTER TABLE agent_build_requests ADD COLUMN {column} {sql_type} NOT NULL DEFAULT {default}")
+                c.execute(f'ALTER TABLE agent_build_requests ADD COLUMN "{column}" {sql_type} NOT NULL DEFAULT {default}')
 
 def log(message):
     with conn() as c:
