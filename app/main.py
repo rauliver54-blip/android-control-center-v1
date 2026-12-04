@@ -343,7 +343,7 @@ async def build_agent(request: Request):
         version_name = str(body.get("version_name", "0.1.0")).strip()
         font = str(body.get("font", "sans")).strip()
         screen_title = str(body.get("screen_title", "Ратник")).strip()
-        screen_description = str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).strip()
+        screen_description = " ".join(str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).split())
         background_image = str(body.get("background_image", "")).strip()
         colors = {
             "background": str(body.get("background", "#101827")).strip(),
