@@ -14,6 +14,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -24,6 +25,8 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -40,6 +43,7 @@ class MainActivity : Activity() {
     private var primary = Color.rgb(85, 120, 246)
     private var foreground = Color.rgb(243, 246, 252)
     private var font = Typeface.create("sans-serif", Typeface.NORMAL)
+    private var loadingAnimator: ValueAnimator? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -211,7 +215,7 @@ class MainActivity : Activity() {
             cardHint.text = if (registering) "Укажите email и придумайте пароль" else "Введите данные существующей учётной записи"
             status.text = if (registering) "Новая учётная запись будет создана на защищённом сервере." else "Войдите, чтобы связать устройство с аккаунтом."
         }
-        if (!prefs.getString("token", null).isNullOrBlank()) showConnected()
+        if (!prefs.getString("token", null).isNullOrBlank()) { showLoadingScreen(); startHeartbeat() }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -269,14 +273,9 @@ class MainActivity : Activity() {
                 prefs.edit().putString("token", token).putString("email", result.getString("email")).apply()
                 runOnUiThread {
                     submit.isEnabled = true
-                    showConnected()
+                    showLoadingScreen()
                 }
-                val heartbeat = OneTimeWorkRequestBuilder<HeartbeatWorker>().build()
-                val periodic = PeriodicWorkRequestBuilder<HeartbeatWorker>(15, TimeUnit.MINUTES).build()
-                WorkManager.getInstance(this).enqueue(heartbeat)
-                WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-                    "device-heartbeat", ExistingPeriodicWorkPolicy.UPDATE, periodic
-                )
+                startHeartbeat()
             } catch (e: Exception) {
                 runOnUiThread {
                     submit.isEnabled = true
@@ -347,6 +346,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        loadingAnimator?.cancel()
         executor.shutdown()
         super.onDestroy()
     }
