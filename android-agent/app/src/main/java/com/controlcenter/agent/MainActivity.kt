@@ -31,6 +31,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 import android.animation.ValueAnimator
+import android.animation.ObjectAnimator
 import android.view.animation.LinearInterpolator
 import java.util.concurrent.TimeUnit
 
@@ -49,8 +50,13 @@ class MainActivity : Activity() {
     private lateinit var phoneLabel: TextView
     private lateinit var passwordLabel: TextView
     private lateinit var supportButton: Button
-    private lateinit var themeButton: TextView
-    private lateinit var languageButton: TextView
+    private lateinit var themeButton: LinearLayout
+    private lateinit var languageButton: LinearLayout
+    private lateinit var themeDarkOption: TextView
+    private lateinit var themeLightOption: TextView
+    private lateinit var languageRuOption: TextView
+    private lateinit var languageEnOption: TextView
+    private lateinit var brandLabel: TextView
     private var language = "ru"
     private var darkTheme = true
     private var registering = true
@@ -112,7 +118,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
         ))
 
-        val brand = TextView(this).apply {
+        brandLabel = TextView(this).apply {
             text = getString(R.string.design_brand_text)
             textSize = 11f
             letterSpacing = 0.12f
@@ -136,35 +142,22 @@ class MainActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
         }
-        themeButton = TextView(this).apply {
-            gravity = Gravity.CENTER
-            textSize = 17f
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = rounded(if (darkTheme) Color.argb(105,255,255,255) else Color.argb(180,255,255,255), 18, textColorValue.withAlpha(55))
-            setTextColor(textColorValue)
-            setOnClickListener {
-                darkTheme = !darkTheme
-                prefs.edit().putBoolean("ui_dark_theme", darkTheme).apply()
-                recreate()
-            }
+        themeDarkOption = TextView(this).apply { text = "☾"; gravity = Gravity.CENTER; textSize = 14f; setPadding(dp(11), dp(7), dp(11), dp(7)); setTextColor(textColorValue) }
+        themeLightOption = TextView(this).apply { text = "☀"; gravity = Gravity.CENTER; textSize = 14f; setPadding(dp(11), dp(7), dp(11), dp(7)); setTextColor(textColorValue) }
+        themeButton = segmentedControl(themeDarkOption, themeLightOption).apply {
+            themeDarkOption.setOnClickListener { changeTheme(true) }
+            themeLightOption.setOnClickListener { changeTheme(false) }
         }
-        languageButton = TextView(this).apply {
-            gravity = Gravity.CENTER
-            textSize = 12f
-            typeface = Typeface.create(font, Typeface.BOLD)
-            setPadding(dp(12), dp(9), dp(12), dp(9))
-            background = rounded(if (darkTheme) Color.argb(105,255,255,255) else Color.argb(180,255,255,255), 18, textColorValue.withAlpha(55))
-            setTextColor(textColorValue)
-            setOnClickListener {
-                language = if (language == "ru") "en" else "ru"
-                prefs.edit().putString("ui_language", language).apply()
-                updateAuthTexts()
-            }
+        languageRuOption = TextView(this).apply { text = "RU"; gravity = Gravity.CENTER; textSize = 11f; typeface = Typeface.DEFAULT_BOLD; setPadding(dp(10), dp(8), dp(10), dp(8)); setTextColor(textColorValue) }
+        languageEnOption = TextView(this).apply { text = "EN"; gravity = Gravity.CENTER; textSize = 11f; typeface = Typeface.DEFAULT_BOLD; setPadding(dp(10), dp(8), dp(10), dp(8)); setTextColor(textColorValue) }
+        languageButton = segmentedControl(languageRuOption, languageEnOption).apply {
+            languageRuOption.setOnClickListener { changeLanguage("ru") }
+            languageEnOption.setOnClickListener { changeLanguage("en") }
         }
-        topControls.addView(themeButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) })
-        topControls.addView(languageButton, matchWrap())
+        topControls.addView(themeButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(7) })
+        topControls.addView(languageButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(topControls, matchWrap())
-        content.addView(brand, marginParams(top = 22))
+        content.addView(brandLabel, marginParams(top = 22))
         content.addView(screenTitle, marginParams(top = 10))
         content.addView(screenSubtitle, marginParams(top = 6, bottom = 24))
 
@@ -239,7 +232,22 @@ class MainActivity : Activity() {
         }
         card.addView(submit, marginParams(top = 20))
         card.addView(switch, marginParams(top = 8))
+        card.alpha = 0f
+        card.translationY = dp(14).toFloat()
         content.addView(card, matchWrap())
+        card.animate().alpha(1f).translationY(0f).setDuration(650).start()
+        ObjectAnimator.ofFloat(card, "translationY", 0f, -dp(3).toFloat(), 0f).apply {
+            startDelay = 700
+            duration = 4600
+            repeatCount = ValueAnimator.INFINITE
+            start()
+        }
+        brandLabel.alpha = 0f
+        brandLabel.animate().alpha(1f).setDuration(500).start()
+        screenTitle.alpha = 0f
+        screenTitle.animate().alpha(1f).setStartDelay(100).setDuration(550).start()
+        screenSubtitle.alpha = 0f
+        screenSubtitle.animate().alpha(1f).setStartDelay(180).setDuration(600).start()
 
         supportButton = Button(this).apply {
             text = "Поддержка"
@@ -294,6 +302,30 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun segmentedControl(left: TextView, right: TextView): LinearLayout =
+        LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = rounded(Color.argb(65, 255, 255, 255), 16, textColorValue.withAlpha(45))
+            addView(left, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            addView(right, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+
+    private fun changeTheme(value: Boolean) {
+        if (darkTheme == value) return
+        darkTheme = value
+        prefs.edit().putBoolean("ui_dark_theme", darkTheme).apply()
+        recreate()
+    }
+
+    private fun changeLanguage(value: String) {
+        if (language == value) return
+        language = value
+        prefs.edit().putString("ui_language", language).apply()
+        updateAuthTexts()
+    }
+
     private fun glassCardBackground(): GradientDrawable {
         val colors = if (darkTheme) intArrayOf(
             Color.argb(205, 75, 94, 126), Color.argb(150, 31, 45, 68), Color.argb(185, 45, 59, 84)
@@ -308,8 +340,14 @@ class MainActivity : Activity() {
 
     private fun updateAuthTexts() {
         val ru = language == "ru"
-        themeButton.text = if (darkTheme) "☾" else "☀"
-        languageButton.text = if (ru) "RU" else "ENG"
+        val selectedSegment = Color.argb(90, 110, 145, 220)
+        themeDarkOption.background = rounded(if (darkTheme) selectedSegment else Color.TRANSPARENT, 13)
+        themeLightOption.background = rounded(if (!darkTheme) selectedSegment else Color.TRANSPARENT, 13)
+        languageRuOption.background = rounded(if (ru) selectedSegment else Color.TRANSPARENT, 13)
+        languageEnOption.background = rounded(if (!ru) selectedSegment else Color.TRANSPARENT, 13)
+        brandLabel.text = if (ru) getString(R.string.design_brand_text) else getString(R.string.design_brand_text_en)
+        screenTitle.text = if (ru) getString(R.string.design_screen_title) else getString(R.string.design_screen_title_en)
+        screenSubtitle.text = if (ru) getString(R.string.design_screen_description) else getString(R.string.design_screen_description_en)
         cardTitle.text = if (registering) { if (ru) "Учётная запись" else "Account" } else { if (ru) "Вход в аккаунт" else "Sign in" }
         cardHint.text = if (registering) {
             if (ru) "Войдите или создайте новую учётную запись" else "Sign in or create a new account"
