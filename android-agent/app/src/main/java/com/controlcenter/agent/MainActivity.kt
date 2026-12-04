@@ -330,7 +330,7 @@ class MainActivity : Activity() {
             setTextColor(textColorValue.withAlpha(170))
             typeface = font
         }
-        inventoryStatus = TextView(this).apply {
+        val inventoryStatusView = TextView(this).apply {
             textSize = 12f
             gravity = Gravity.CENTER
             setTextColor(textColorValue.withAlpha(190))
@@ -338,13 +338,14 @@ class MainActivity : Activity() {
             setPadding(dp(10), dp(12), dp(10), dp(8))
             setOnClickListener { showAppInventorySettingsDialog() }
         }
+        inventoryStatus = inventoryStatusView
         refreshInventoryStatus()
         content.addView(brand, matchWrap())
         content.addView(title, marginParams(top = 14))
         content.addView(description, marginParams(top = 7, bottom = 28))
         content.addView(card, matchWrap())
         content.addView(notificationStatus, marginParams(top = 16))
-        content.addView(inventoryStatus, marginParams(top = 2))
+        content.addView(inventoryStatusView, marginParams(top = 2))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         loadingAnimator = ValueAnimator.ofInt(0, 100).apply { duration = 2400L; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.RESTART; interpolator = LinearInterpolator(); addUpdateListener { progress.progress = it.animatedValue as Int }; start() }
