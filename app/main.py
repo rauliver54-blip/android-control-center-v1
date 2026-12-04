@@ -58,11 +58,23 @@ def init_auth_storage():
             c.execute("""CREATE TABLE IF NOT EXISTS user_devices(
                 id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL,
+                model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '',
+                sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1,
+                app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}',
                 UNIQUE(user_id, device_id))""")
+            for column, definition in [
+                ("model", "TEXT NOT NULL DEFAULT ''"), ("android_version", "TEXT NOT NULL DEFAULT ''"),
+                ("sdk", "INTEGER NOT NULL DEFAULT 0"), ("battery_level", "INTEGER NOT NULL DEFAULT -1"),
+                ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'")]:
+                try: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
+                except Exception: pass
         else:
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
-            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, UNIQUE(user_id, device_id))")
+            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', UNIQUE(user_id, device_id))")
+            cols = [r["name"] for r in c.execute("PRAGMA table_info(user_devices)").fetchall()]
+            for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'")]:
+                if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
 
 
 def init():
@@ -137,7 +149,10 @@ def home(request: Request):
         devices = c.execute("SELECT * FROM devices ORDER BY id DESC").fetchall()
         events = c.execute("SELECT * FROM events ORDER BY id DESC LIMIT 20").fetchall()
         build_settings = c.execute("SELECT * FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
-    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "events": events, "build_settings": build_settings})
+    with auth_conn() as c:
+        account_devices = c.execute("""SELECT d.*, u.email AS account_email FROM user_devices d
+            JOIN users u ON u.id=d.user_id ORDER BY d.last_seen DESC""").fetchall()
+    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings})
 
 @app.post("/projects")
 def create_project(request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
@@ -532,13 +547,36 @@ async def user_device_heartbeat(request: Request):
     body = await request.json()
     device_id = str(body.get("device_id", "")).strip()
     name = str(body.get("name", "Android device")).strip()[:80] or "Android device"
+    model = str(body.get("model", name)).strip()[:100]
+    android_version = str(body.get("android_version", "")).strip()[:40]
+    app_version = str(body.get("app_version", "")).strip()[:40]
+    sdk = max(0, min(100, int(body.get("sdk", 0) or 0)))
+    battery_level = max(-1, min(100, int(body.get("battery_level", -1) or -1)))
+    permissions = body.get("permissions", {})
+    if not isinstance(permissions, dict): permissions = {}
+    permissions_json = json.dumps({str(k)[:40]: bool(v) for k, v in list(permissions.items())[:20]})
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
-        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen) VALUES(?,?,?,?,?)
-                     ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen""",
-                  (user["id"], device_id, name, now(), now()))
+        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?)
+                     ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
+                     model=excluded.model,android_version=excluded.android_version,sdk=excluded.sdk,
+                     battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json""",
+                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
+
+@app.get("/devices/account/{device_id}", response_class=HTMLResponse)
+def account_device_detail(device_id: int, request: Request):
+    require_admin(request)
+    with auth_conn() as c:
+        device = c.execute("""SELECT d.*, u.email AS account_email FROM user_devices d
+            JOIN users u ON u.id=d.user_id WHERE d.id=?""", (device_id,)).fetchone()
+    if not device: raise HTTPException(404, "Устройство не найдено")
+    item = dict(device)
+    try: item["permissions"] = json.loads(item.get("permissions_json") or "{}")
+    except Exception: item["permissions"] = {}
+    return templates.TemplateResponse("device.html", {"request": request, "device": item})
 
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
