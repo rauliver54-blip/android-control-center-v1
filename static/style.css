@@ -20,3 +20,5 @@ button:disabled{opacity:.6;cursor:wait}
 .build-steps li.complete{color:#9be0b0}
 .build-log summary{cursor:pointer;color:#b9c6dc;font-size:13px}
 .build-log pre{max-height:220px}
+
+.build-task{font-size:12px;color:#c5d0df;overflow-wrap:anywhere;background:#0b1428;border-radius:7px;padding:8px}
