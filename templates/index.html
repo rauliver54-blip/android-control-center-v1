@@ -51,7 +51,11 @@
    }else if(d.state==='error'){
     title.textContent='Ошибка сборки';health.textContent='Сборка остановлена с ошибкой';health.className='build-health warning';
     error.hidden=false;error.textContent=d.error||'Подробности ошибки не получены';button.disabled=false;button.textContent='Повторить сборку';if(poll){clearInterval(poll);poll=null;}
-   }else{title.textContent='Ожидание';health.textContent='Сборка ещё не запускалась';}
+   }else if(d.state==='setup_required'){
+    title.textContent='Требуется подключение GitHub';message.textContent=d.message||'Не настроен токен GitHub';
+    health.textContent=d.error||'Добавьте GITHUB_TOKEN в Render Environment';health.className='build-health warning';
+    button.disabled=true;button.textContent='Ожидание настройки';if(poll){clearInterval(poll);poll=null;}
+   }else{title.textContent='Ожидание';health.textContent='Сборка ещё не запускалась';button.disabled=false;}
   }catch(e){panel.hidden=false;title.textContent='Нет связи с сервером';message.textContent=e.message;health.textContent='Не удаётся обновить статус';health.className='build-health warning';}
  }
  form.addEventListener('submit',async e=>{
