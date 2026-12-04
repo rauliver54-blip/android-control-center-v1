@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil
+import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
@@ -140,7 +140,7 @@ android {{
 <application android:theme="@android:style/Theme.Material.Light.NoActionBar" android:label="{label}">
 <activity android:name=".MainActivity" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 </application></manifest>""")
-    msg = row["message"].replace("\\", "\\\\").replace('"', '\\"').replace("\n", " ").replace("\r", " ")
+    msg = json.dumps(row["message"], ensure_ascii=True)
     (src / "MainActivity.java").write_text(f"""package {package};
 import android.app.Activity; import android.os.Bundle; import android.view.Gravity; import android.widget.TextView;
 public class MainActivity extends Activity {{
