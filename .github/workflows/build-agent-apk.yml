@@ -23,6 +23,26 @@ on:
         description: Version code
         required: true
         type: string
+      font:
+        description: Font family (sans, serif, monospace)
+        required: true
+        type: string
+      background:
+        description: Background color
+        required: true
+        type: string
+      surface:
+        description: Surface color
+        required: true
+        type: string
+      primary:
+        description: Accent color
+        required: true
+        type: string
+      text:
+        description: Text color
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -54,12 +74,22 @@ jobs:
           AGENT_PACKAGE_ID: ${{ inputs.package_id || 'com.controlcenter.agent' }}
           AGENT_VERSION_NAME: ${{ inputs.version_name || '0.1.0' }}
           AGENT_VERSION_CODE: ${{ inputs.version_code || '1' }}
+          AGENT_FONT: ${{ inputs.font || 'sans' }}
+          AGENT_BACKGROUND: ${{ inputs.background || '#101827' }}
+          AGENT_SURFACE: ${{ inputs.surface || '#1B2638' }}
+          AGENT_PRIMARY: ${{ inputs.primary || '#5578F6' }}
+          AGENT_TEXT: ${{ inputs.text || '#F3F6FC' }}
         run: |
           gradle --no-daemon --console=plain assembleDebug \
             -PagentAppName="$AGENT_APP_NAME" \
             -PagentPackageId="$AGENT_PACKAGE_ID" \
             -PagentVersionName="$AGENT_VERSION_NAME" \
-            -PagentVersionCode="$AGENT_VERSION_CODE"
+            -PagentVersionCode="$AGENT_VERSION_CODE" \
+            -PagentFont="$AGENT_FONT" \
+            -PagentBackground="$AGENT_BACKGROUND" \
+            -PagentSurface="$AGENT_SURFACE" \
+            -PagentPrimary="$AGENT_PRIMARY" \
+            -PagentText="$AGENT_TEXT"
       - name: Verify APK
         run: |
           test -s android-agent/app/build/outputs/apk/debug/app-debug.apk
