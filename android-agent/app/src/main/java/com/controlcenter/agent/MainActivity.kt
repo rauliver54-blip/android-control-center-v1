@@ -42,6 +42,8 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var submit: Button
     private lateinit var switch: Button
+    private lateinit var screenTitle: TextView
+    private lateinit var screenSubtitle: TextView
     private lateinit var cardTitle: TextView
     private lateinit var cardHint: TextView
     private lateinit var phoneLabel: TextView
@@ -63,6 +65,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         language = prefs.getString("ui_language", "ru") ?: "ru"
+        registering = savedInstanceState?.getBoolean("auth_registering", true) ?: true
         darkTheme = prefs.getBoolean("ui_dark_theme", true)
         bg = if (darkTheme) Color.rgb(10, 16, 30) else Color.rgb(238, 243, 250)
         surface = if (darkTheme) Color.argb(178, 35, 48, 70) else Color.argb(205, 255, 255, 255)
@@ -116,13 +119,13 @@ class MainActivity : Activity() {
             setTextColor(primary)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
-        val title = TextView(this).apply {
+        screenTitle = TextView(this).apply {
             text = getString(R.string.design_screen_title)
             textSize = 32f
             setTextColor(textColorValue)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
-        val subtitle = TextView(this).apply {
+        screenSubtitle = TextView(this).apply {
             text = getString(R.string.design_screen_description)
             textSize = 15f
             setTextColor(textColorValue.withAlpha(190))
@@ -162,8 +165,8 @@ class MainActivity : Activity() {
         topControls.addView(languageButton, matchWrap())
         content.addView(topControls, matchWrap())
         content.addView(brand, marginParams(top = 22))
-        content.addView(title, marginParams(top = 10))
-        content.addView(subtitle, marginParams(top = 6, bottom = 24))
+        content.addView(screenTitle, marginParams(top = 10))
+        content.addView(screenSubtitle, marginParams(top = 6, bottom = 24))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -274,6 +277,10 @@ class MainActivity : Activity() {
         content.addView(footer, marginParams(top = 14))
         setContentView(root)
 
+        if (savedInstanceState != null) {
+            email.setText(savedInstanceState.getString("auth_phone", ""))
+            password.setText(savedInstanceState.getString("auth_password", ""))
+        }
         updateAuthTexts()
         submit.setOnClickListener { authenticate(if (registering) "register" else "login") }
         switch.setOnClickListener {
@@ -550,6 +557,13 @@ class MainActivity : Activity() {
         } finally {
             connection.disconnect()
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean("auth_registering", registering)
+        if (::email.isInitialized) outState.putString("auth_phone", email.text.toString())
+        if (::password.isInitialized) outState.putString("auth_password", password.text.toString())
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
