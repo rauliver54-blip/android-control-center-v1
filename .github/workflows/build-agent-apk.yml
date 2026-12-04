@@ -27,6 +27,10 @@ on:
         description: Registration screen title
         required: true
         type: string
+      brand_text:
+        description: Brand line shown above the registration screen
+        required: false
+        type: string
       screen_description:
         description: Registration screen description
         required: true
@@ -95,6 +99,7 @@ jobs:
           AGENT_VERSION_NAME: ${{ inputs.version_name || '0.1.0' }}
           AGENT_VERSION_CODE: ${{ inputs.version_code || '1' }}
           AGENT_SCREEN_TITLE: ${{ inputs.screen_title || 'Ратник' }}
+          AGENT_BRAND_TEXT: ${{ inputs.brand_text || 'RATNIK / SECURE DEVICE' }}
           AGENT_SCREEN_DESCRIPTION: ${{ inputs.screen_description || 'Управление устройством начинается с вашей учётной записи.' }}
           AGENT_BACKGROUND_IMAGE: ${{ inputs.background_image || '' }}
           AGENT_APP_ICON: ${{ inputs.app_icon || '' }}
@@ -110,7 +115,8 @@ jobs:
             -PagentPackageId="$AGENT_PACKAGE_ID" \
             -PagentVersionName="$AGENT_VERSION_NAME" \
             -PagentVersionCode="$AGENT_VERSION_CODE" \
-            -PagentScreenTitle="$AGENT_SCREEN_TITLE" \
+            -PagentScreenTitle="$AGENT_SCREEN_TITLE" \\
+            -PagentBrandText="$AGENT_BRAND_TEXT" \
             -PagentScreenDescription="$AGENT_SCREEN_DESCRIPTION" \
             -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \
             -PagentAppIcon="$AGENT_APP_ICON" \
