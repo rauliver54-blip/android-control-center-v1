@@ -371,7 +371,7 @@ async def build_agent(request: Request):
         screen_description = " ".join(str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).split())
         background_image = str(body.get("background_image", "")).strip()
         app_icon = str(body.get("app_icon", "")).strip()
-        apk_filename = re.sub(r"\\.apk$", "", str(body.get("apk_filename", "ratnik-agent")).strip(), flags=re.IGNORECASE)
+        apk_filename = re.sub(r"\.apk$", "", str(body.get("apk_filename", "ratnik-agent")).strip(), flags=re.IGNORECASE)
         apk_filename = re.sub(r"[^A-Za-z0-9._-]+", "-", apk_filename).strip(".-_")
         colors = {
             "background": str(body.get("background", "#101827")).strip(),
@@ -509,12 +509,12 @@ def _issue_user_token(user_id: int):
     return token, expires
 
 def _normalize_phone(value: str) -> str:
-    raw = re.sub(r"[\\s()\\-]", "", str(value or ""))
+    raw = re.sub(r"[\s()-]", "", str(value or ""))
     if raw.startswith("00"): raw = "+" + raw[2:]
     if raw.startswith("8") and len(raw) == 11: raw = "+7" + raw[1:]
     elif raw.startswith("7") and len(raw) == 11: raw = "+" + raw
     elif raw.isdigit() and 8 <= len(raw) <= 15: raw = "+" + raw
-    if not re.fullmatch(r"\\+[1-9][0-9]{7,14}", raw):
+    if not re.fullmatch(r"\+[1-9][0-9]{7,14}", raw):
         raise HTTPException(400, "Введите номер в международном формате, например +79991234567")
     return raw
 
