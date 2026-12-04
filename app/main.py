@@ -1,5 +1,5 @@
 import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time, queue, urllib.request, urllib.error, zipfile, hashlib, hmac
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -74,6 +74,9 @@ def init_auth_storage():
                 id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL,
                 title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)""")
+            c.execute("""CREATE TABLE IF NOT EXISTS connection_events(
+                id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                device_id TEXT NOT NULL, connected_at TEXT NOT NULL)""")
         else:
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone_number TEXT UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
@@ -85,6 +88,7 @@ def init_auth_storage():
             for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'"),("phone_number","TEXT NOT NULL DEFAULT ''"),("account_phone","TEXT NOT NULL DEFAULT ''")]:
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
             c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS connection_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, connected_at TEXT NOT NULL)")
 
 
 def init():
@@ -162,7 +166,15 @@ def home(request: Request):
     with auth_conn() as c:
         account_devices = c.execute("""SELECT d.*, u.email AS account_email, u.phone_number AS account_phone FROM user_devices d
             JOIN users u ON u.id=d.user_id ORDER BY d.last_seen DESC""").fetchall()
-    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings})
+        cutoff = (datetime.now(timezone.utc) - timedelta(days=13)).date().isoformat()
+        connection_rows = c.execute("SELECT SUBSTR(connected_at,1,10) AS day, COUNT(*) AS total, COUNT(DISTINCT device_id) AS devices FROM connection_events WHERE connected_at>=? GROUP BY SUBSTR(connected_at,1,10) ORDER BY day", (cutoff,)).fetchall()
+    connection_map = {row["day"]: {"total": int(row["total"]), "devices": int(row["devices"])} for row in connection_rows}
+    connection_stats = []
+    for offset in range(14):
+        day = (datetime.now(timezone.utc).date() - timedelta(days=13-offset)).isoformat()
+        connection_stats.append({"day": day, "total": connection_map.get(day, {}).get("total", 0), "devices": connection_map.get(day, {}).get("devices", 0)})
+    online_devices = sum(1 for d in account_devices if d["last_seen"] and d["last_seen"] >= (datetime.now(timezone.utc)-timedelta(minutes=30)).isoformat())
+    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings, "connection_stats": connection_stats, "online_devices": online_devices})
 
 @app.post("/projects")
 def create_project(request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
@@ -593,12 +605,15 @@ async def user_device_heartbeat(request: Request):
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
+        heartbeat_time = now()
         c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number,account_phone)
                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
                      model=excluded.model,android_version=excluded.android_version,sdk=excluded.sdk,
                      battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json,phone_number=excluded.phone_number,account_phone=excluded.account_phone""",
-                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json, phone_number, user["phone_number"] or ""))
+                  (user["id"], device_id, name, heartbeat_time, heartbeat_time, model, android_version, sdk, battery_level, app_version, permissions_json, phone_number, user["phone_number"] or ""))
+        c.execute("INSERT INTO connection_events(user_id,device_id,connected_at) VALUES(?,?,?)", (user["id"], device_id, heartbeat_time))
+        c.execute("DELETE FROM connection_events WHERE connected_at < ?", ((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
 @app.post("/agent/notifications")
