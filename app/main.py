@@ -67,7 +67,7 @@ def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/login", 303)
 
-@app.get("/", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def home(request: Request):
     if not request.session.get("admin"):
         return RedirectResponse("/login", 303)
