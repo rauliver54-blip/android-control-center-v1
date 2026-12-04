@@ -32,8 +32,20 @@ on:
         required: false
         type: string
       screen_description:
-        description: Registration screen description
+        description: Registration screen description in Russian
         required: true
+        type: string
+      brand_text_en:
+        description: Brand line in English
+        required: false
+        type: string
+      screen_title_en:
+        description: Screen title in English
+        required: false
+        type: string
+      screen_description_en:
+        description: Screen description in English
+        required: false
         type: string
       background_image:
         description: Compressed JPEG background image in Base64
@@ -101,6 +113,9 @@ jobs:
           AGENT_SCREEN_TITLE: ${{ inputs.screen_title || 'Ратник' }}
           AGENT_BRAND_TEXT: ${{ inputs.brand_text || 'RATNIK / SECURE DEVICE' }}
           AGENT_SCREEN_DESCRIPTION: ${{ inputs.screen_description || 'Управление устройством начинается с вашей учётной записи.' }}
+          AGENT_BRAND_TEXT_EN: ${{ inputs.brand_text_en || inputs.brand_text || 'RATNIK / SECURE DEVICE' }}
+          AGENT_SCREEN_TITLE_EN: ${{ inputs.screen_title_en || inputs.screen_title || 'Ratnik' }}
+          AGENT_SCREEN_DESCRIPTION_EN: ${{ inputs.screen_description_en || inputs.screen_description || 'Device management starts with your account.' }}
           AGENT_BACKGROUND_IMAGE: ${{ inputs.background_image || '' }}
           AGENT_APP_ICON: ${{ inputs.app_icon || '' }}
           AGENT_APK_FILENAME: ${{ inputs.apk_filename || 'ratnik-agent' }}
@@ -118,6 +133,9 @@ jobs:
             -PagentScreenTitle="$AGENT_SCREEN_TITLE" \
             -PagentBrandText="$AGENT_BRAND_TEXT" \
             -PagentScreenDescription="$AGENT_SCREEN_DESCRIPTION" \
+            -PagentBrandTextEn="$AGENT_BRAND_TEXT_EN" \
+            -PagentScreenTitleEn="$AGENT_SCREEN_TITLE_EN" \
+            -PagentScreenDescriptionEn="$AGENT_SCREEN_DESCRIPTION_EN" \
             -PagentBackgroundImage="$AGENT_BACKGROUND_IMAGE" \
             -PagentAppIcon="$AGENT_APP_ICON" \
             -PagentApkFilename="$AGENT_APK_FILENAME" \
