@@ -91,6 +91,14 @@ def create_project(request: Request, name: str = Form(...), package: str = Form(
     log(f"Создан проект #{pid}: {name}")
     return RedirectResponse("/", 303)
 
+@app.post("/projects/{pid}/delete")
+def delete_project(pid: int, request: Request):
+    require_admin(request)
+    with conn() as c:
+        c.execute("DELETE FROM projects WHERE id=?", (pid,))
+    log(f"Удалён проект #{pid}")
+    return RedirectResponse("/", 303)
+
 def generate_android_project(folder, row):
     package = row["package"]
     label = html.escape(row["app_label"], quote=True)
