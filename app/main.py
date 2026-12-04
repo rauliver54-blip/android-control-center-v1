@@ -33,6 +33,9 @@ def init():
         CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, message TEXT NOT NULL, created TEXT NOT NULL);
         """)
+        cols = [r["name"] for r in c.execute("PRAGMA table_info(devices)").fetchall()]
+        if "last_seen" not in cols:
+            c.execute("ALTER TABLE devices ADD COLUMN last_seen TEXT")
 
 def log(message):
     with conn() as c:
@@ -171,6 +174,14 @@ def build(pid: int, request: Request):
     log(f"Собран debug APK проекта #{pid}")
     return FileResponse(apk, filename=f"{row['package'].replace('.', '-')}-debug.apk", media_type="application/vnd.android.package-archive")
 
+@app.post("/agent/heartbeat")
+def agent_heartbeat(device_code: str = Form(...)):
+    with conn() as c:
+        device = c.execute("SELECT id, state FROM devices WHERE code=?", (device_code,)).fetchone()
+        if not device or device["state"] == "Отозвано":
+            raise HTTPException(403, "Устройство не авторизовано")
+        c.execute("UPDATE devices SET state=?, last_seen=? WHERE id=?", ("На связи", now(), device["id"]))
+    return {"status": "ok"}
 @app.post("/devices")
 def add_device(request: Request, name: str = Form(...)):
     require_admin(request)
