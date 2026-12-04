@@ -88,7 +88,8 @@ def home(request: Request):
         projects = c.execute("SELECT * FROM projects ORDER BY id DESC").fetchall()
         devices = c.execute("SELECT * FROM devices ORDER BY id DESC").fetchall()
         events = c.execute("SELECT * FROM events ORDER BY id DESC LIMIT 20").fetchall()
-    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "events": events})
+        build_settings = c.execute("SELECT * FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
+    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "events": events, "build_settings": build_settings})
 
 @app.post("/projects")
 def create_project(request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
