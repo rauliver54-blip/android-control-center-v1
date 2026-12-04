@@ -11,6 +11,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -55,18 +57,36 @@ class MainActivity : Activity() {
         window.navigationBarColor = bg
         window.decorView.setBackgroundColor(bg)
 
+        val hasBackgroundImage = resources.getIdentifier("agent_background", "drawable", packageName) != 0
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(34), dp(24), dp(30))
-            setBackgroundColor(bg)
+            setBackgroundColor(if (hasBackgroundImage) Color.TRANSPARENT else bg)
         }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(bg)
+            setBackgroundColor(Color.TRANSPARENT)
             addView(content, ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
+        val root = FrameLayout(this).apply { setBackgroundColor(bg) }
+        if (hasBackgroundImage) {
+            val image = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                setImageResource(resources.getIdentifier("agent_background", "drawable", packageName))
+            }
+            root.addView(image, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+            val shade = View(this).apply { setBackgroundColor(bg.withAlpha(105)) }
+            root.addView(shade, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+            ))
+        }
+        root.addView(scroll, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
 
         val brand = TextView(this).apply {
             text = "RATNIK  /  SECURE DEVICE"
@@ -76,13 +96,13 @@ class MainActivity : Activity() {
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         val title = TextView(this).apply {
-            text = "Ратник"
+            text = getString(R.string.design_screen_title)
             textSize = 32f
             setTextColor(foreground)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         val subtitle = TextView(this).apply {
-            text = "Управление устройством начинается с вашей учётной записи."
+            text = getString(R.string.design_screen_description)
             textSize = 15f
             setTextColor(foreground.withAlpha(190))
             typeface = font
@@ -180,7 +200,7 @@ class MainActivity : Activity() {
             typeface = font
         }
         content.addView(footer, marginParams(top = 14))
-        setContentView(scroll)
+        setContentView(root)
 
         submit.setOnClickListener { authenticate(if (registering) "register" else "login") }
         switch.setOnClickListener {
