@@ -1,6 +1,11 @@
 name: Build Android Agent APK
 run-name: Agent APK ${{ inputs.request_id || github.sha }}
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-agent/**'
+      - '.github/workflows/build-agent-apk.yml'
   workflow_dispatch:
     inputs:
       request_id:
