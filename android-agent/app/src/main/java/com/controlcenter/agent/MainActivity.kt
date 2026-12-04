@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Intent
 import android.provider.Settings
 import android.os.Bundle
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
