@@ -27,6 +27,10 @@ on:
     paths:
       - 'android-agent/**'
       - '.github/workflows/build-agent-apk.yml'
+  pull_request:
+    paths:
+      - 'android-agent/**'
+      - '.github/workflows/build-agent-apk.yml'
 permissions:
   contents: read
 jobs:
