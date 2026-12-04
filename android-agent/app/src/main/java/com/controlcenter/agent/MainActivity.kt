@@ -98,7 +98,7 @@ class MainActivity : Activity() {
         ))
 
         val brand = TextView(this).apply {
-            text = "RATNIK  /  SECURE DEVICE"
+            text = getString(R.string.design_brand_text)
             textSize = 11f
             letterSpacing = 0.12f
             setTextColor(primary)
