@@ -4,6 +4,11 @@ def configuredAppName = providers.gradleProperty('agentAppName').getOrElse('Cont
 def configuredPackageId = providers.gradleProperty('agentPackageId').getOrElse('com.controlcenter.agent')
 def configuredVersionName = providers.gradleProperty('agentVersionName').getOrElse('0.1.0')
 def configuredVersionCode = providers.gradleProperty('agentVersionCode').getOrElse('1').toInteger()
+def configuredFont = providers.gradleProperty('agentFont').getOrElse('sans')
+def configuredBackground = providers.gradleProperty('agentBackground').getOrElse('#101827')
+def configuredSurface = providers.gradleProperty('agentSurface').getOrElse('#1B2638')
+def configuredPrimary = providers.gradleProperty('agentPrimary').getOrElse('#5578F6')
+def configuredText = providers.gradleProperty('agentText').getOrElse('#F3F6FC')
 
 android {
     namespace 'com.controlcenter.agent'
@@ -22,6 +27,11 @@ android {
         versionCode configuredVersionCode
         versionName configuredVersionName
         resValue 'string', 'app_name', configuredAppName
+        resValue 'string', 'design_font', configuredFont
+        resValue 'string', 'design_background', configuredBackground
+        resValue 'string', 'design_surface', configuredSurface
+        resValue 'string', 'design_primary', configuredPrimary
+        resValue 'string', 'design_text', configuredText
     }
 }
 

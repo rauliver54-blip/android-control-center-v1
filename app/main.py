@@ -333,6 +333,17 @@ async def build_agent(request: Request):
         app_name = str(body.get("app_name", "Control Center Agent")).strip()
         package_id = str(body.get("package_id", "com.controlcenter.agent")).strip()
         version_name = str(body.get("version_name", "0.1.0")).strip()
+        font = str(body.get("font", "sans")).strip()
+        colors = {
+            "background": str(body.get("background", "#101827")).strip(),
+            "surface": str(body.get("surface", "#1B2638")).strip(),
+            "primary": str(body.get("primary", "#5578F6")).strip(),
+            "text": str(body.get("text", "#F3F6FC")).strip(),
+        }
+        if font not in ("sans", "serif", "monospace"):
+            raise HTTPException(400, "Недопустимый шрифт")
+        if any(not re.fullmatch(r"#[0-9A-Fa-f]{6}", value) for value in colors.values()):
+            raise HTTPException(400, "Цвет должен быть в формате HEX, например #5578F6")
         try:
             version_code = int(body.get("version_code", 1))
         except (TypeError, ValueError):
@@ -350,7 +361,9 @@ async def build_agent(request: Request):
             return {"state": "running", "message": "Сборка уже выполняется", "run_id": latest["id"]}
         request_id = secrets.token_hex(6)
         inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
-                  "version_name": version_name, "version_code": str(version_code)}
+                  "version_name": version_name, "version_code": str(version_code),
+                  "font": font, "background": colors["background"], "surface": colors["surface"],
+                  "primary": colors["primary"], "text": colors["text"]}
         github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
                        method="POST", payload={"ref": "main", "inputs": inputs})
         with conn() as c:
