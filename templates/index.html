@@ -2,6 +2,7 @@
 <strong id="agentBuildTitle">Подготовка…</strong><p id="agentBuildMessage">Ожидание ответа сервера</p>
 <div class="build-track"><span id="agentBuildBar"></span></div>
 <div class="build-meta"><small id="agentBuildStage">Этап: ожидание</small><small id="agentBuildElapsed">Прошло: 0:00</small></div>
+<p id="agentBuildTask" class="build-task">Операция: ожидание</p>
 <p id="agentBuildHealth" class="build-health">Ожидание запуска</p>
 <ol id="agentBuildSteps" class="build-steps"><li>Подготовка проекта</li><li>Проверка Gradle и Android SDK</li><li>Загрузка зависимостей</li><li>Компиляция исходного кода</li><li>Формирование APK</li><li>Проверка APK</li></ol>
 <details class="build-log"><summary>Последние сообщения Gradle</summary><pre id="agentBuildLog">Сообщения появятся после запуска</pre></details>
@@ -12,6 +13,7 @@
  const title=document.getElementById('agentBuildTitle'),message=document.getElementById('agentBuildMessage');
  const bar=document.getElementById('agentBuildBar'),elapsed=document.getElementById('agentBuildElapsed');
  const stage=document.getElementById('agentBuildStage'),health=document.getElementById('agentBuildHealth');
+ const task=document.getElementById('agentBuildTask');
  const steps=document.getElementById('agentBuildSteps'),log=document.getElementById('agentBuildLog');
  const error=document.getElementById('agentBuildError'),download=document.getElementById('agentBuildDownload');
  let poll=null,timer=null,buildStartedAt=null,lastProgress=0;
@@ -36,11 +38,12 @@
    if(d.state==='done'||d.state==='error'){if(timer){clearInterval(timer);timer=null;}buildStartedAt=null;}
    const pct=Math.max(0,Math.min(100,d.progress||0));bar.classList.remove('indeterminate');bar.style.width=pct+'%';
    stage.textContent='Этап: '+(d.stage||'ожидание')+' · '+pct+'%';
+   task.textContent='Последняя операция: '+(d.current_task||'ожидание вывода Gradle');
    renderSteps(d.stage,d.state==='done');
    log.textContent=(d.log_tail&&d.log_tail.length)?d.log_tail.join('\n'):'Ожидание сообщений Gradle…';
    if(d.state==='running'||d.state==='queued'){
     title.textContent=d.state==='queued'?'В очереди':'Сборка выполняется';button.disabled=true;
-    if(d.idle_seconds>60){health.textContent='Нет новых сообщений '+d.idle_seconds+' сек. Процесс ещё проверяется; отсутствие вывода само по себе не доказывает зависание.';health.className='build-health warning';}
+    if(d.idle_seconds>60){health.textContent='Нет новых сообщений '+d.idle_seconds+' сек. Сервер проверяет, что процесс Gradle всё ещё выполняется; это предупреждение, а не подтверждение зависания.';health.className='build-health warning';}
     else{health.textContent='Процесс активен · последние сообщения '+(d.idle_seconds||0)+' сек. назад';health.className='build-health';}
    }else if(d.state==='done'){
     title.textContent='Готово';health.textContent='Сборка завершена, APK проверен';health.className='build-health good';
