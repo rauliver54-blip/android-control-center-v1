@@ -174,6 +174,22 @@ def build(pid: int, request: Request):
     log(f"Собран debug APK проекта #{pid}")
     return FileResponse(apk, filename=f"{row['package'].replace('.', '-')}-debug.apk", media_type="application/vnd.android.package-archive")
 
+@app.post("/agent/build")
+def build_agent(request: Request):
+    require_admin(request)
+    folder = BASE / "android-agent"
+    try:
+        result = subprocess.run(["gradle", "--no-daemon", "assembleDebug"], cwd=folder, text=True, capture_output=True, timeout=900)
+    except subprocess.TimeoutExpired:
+        raise HTTPException(504, "Сборка Android-агента превысила лимит времени")
+    if result.returncode:
+        log("Ошибка сборки Android-агента")
+        raise HTTPException(500, (result.stderr or result.stdout)[-3500:])
+    apk = folder / "app/build/outputs/apk/debug/app-debug.apk"
+    if not apk.exists():
+        raise HTTPException(500, "Gradle завершился без APK агента")
+    log("Собран APK Android-агента")
+    return FileResponse(apk, filename="control-center-agent-debug.apk", media_type="application/vnd.android.package-archive")
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
     with conn() as c:
