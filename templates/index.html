@@ -104,13 +104,12 @@
  const screenTitle=document.getElementById('agentScreenTitle');
  const screenDescription=document.getElementById('agentScreenDescription');
  function updateTextPreview(){
-  preview.querySelector('#previewBrandText').textContent=brandText.value;
-  preview.querySelector('#previewScreenTitle').textContent=screenTitle.value;
-  preview.querySelector('#previewScreenDescription').textContent=screenDescription.value;
+  const en=previewEnglish;
+  preview.querySelector('#previewBrandText').textContent=en?document.getElementById('agentBrandTextEn').value:brandText.value;
+  preview.querySelector('#previewScreenTitle').textContent=en?document.getElementById('agentScreenTitleEn').value:screenTitle.value;
+  preview.querySelector('#previewScreenDescription').textContent=en?document.getElementById('agentScreenDescriptionEn').value:screenDescription.value;
  }
- brandText.addEventListener('input',updateTextPreview);
- screenTitle.addEventListener('input',updateTextPreview);
- screenDescription.addEventListener('input',updateTextPreview);
+ [brandText,screenTitle,screenDescription,document.getElementById('agentBrandTextEn'),document.getElementById('agentScreenTitleEn'),document.getElementById('agentScreenDescriptionEn')].forEach(el=>el.addEventListener('input',updateTextPreview));
  imageInput.addEventListener('change',async()=>{
   const file=imageInput.files&&imageInput.files[0];if(!file)return;
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)){imageStatus.textContent='Выберите JPG, PNG или WebP.';imageInput.value='';return;}
