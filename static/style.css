@@ -8,3 +8,6 @@
 .build-status a{display:inline-block;margin-top:8px;font-weight:700}
 button:disabled{opacity:.6;cursor:wait}
 @keyframes buildmove{from{transform:translateX(-10%)}to{transform:translateX(210%)}}
+
+/* Keep the HTML hidden attribute authoritative over component display rules. */
+[hidden]{display:none!important}
