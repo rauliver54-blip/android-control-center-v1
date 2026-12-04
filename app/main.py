@@ -164,7 +164,8 @@ def init():
             ("text", "TEXT", "'#F3F6FC'"),
             ("screen_title", "TEXT", "'Ратник'"),
             ("screen_description", "TEXT", "'Управление устройством начинается с вашей учётной записи.'"),
-            ("background_image", "TEXT", "''"), ("apk_filename", "TEXT", "'ratnik-agent'"), ("app_icon", "TEXT", "''"), ("brand_text", "TEXT", "'RATNIK / SECURE DEVICE'")
+            ("background_image", "TEXT", "''"), ("apk_filename", "TEXT", "'ratnik-agent'"), ("app_icon", "TEXT", "''"), ("brand_text", "TEXT", "'RATNIK / SECURE DEVICE'"),
+            ("brand_text_en", "TEXT", "'RATNIK / SECURE DEVICE'"), ("screen_title_en", "TEXT", "'Ratnik'"), ("screen_description_en", "TEXT", "'Device management starts with your account.'")
         ]:
             if column not in build_cols:
                 c.execute(f'ALTER TABLE agent_build_requests ADD COLUMN "{column}" {sql_type} NOT NULL DEFAULT {default}')
@@ -431,6 +432,9 @@ async def build_agent(request: Request):
         brand_text = " ".join(str(body.get("brand_text", "RATNIK / SECURE DEVICE")).split())[:60]
         screen_title = str(body.get("screen_title", "Ратник")).strip()
         screen_description = " ".join(str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).split())
+        brand_text_en = " ".join(str(body.get("brand_text_en", brand_text)).split())[:60]
+        screen_title_en = str(body.get("screen_title_en", screen_title)).strip()
+        screen_description_en = " ".join(str(body.get("screen_description_en", screen_description)).split())
         background_image = str(body.get("background_image", "")).strip()
         app_icon = str(body.get("app_icon", "")).strip()
         apk_filename = re.sub(r"\.apk$", "", str(body.get("apk_filename", "ratnik-agent")).strip(), flags=re.IGNORECASE)
@@ -473,7 +477,7 @@ async def build_agent(request: Request):
         request_id = secrets.token_hex(6)
         inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
                   "version_name": version_name, "version_code": str(version_code),
-                  "screen_title": screen_title, "brand_text": brand_text, "screen_description": screen_description,
+                  "screen_title": screen_title, "brand_text": brand_text, "screen_description": screen_description,\n                  "brand_text_en": brand_text_en, "screen_title_en": screen_title_en, "screen_description_en": screen_description_en,
                   "background_image": background_image, "app_icon": app_icon, "apk_filename": apk_filename,
                   "font": font, "background": colors["background"], "surface": colors["surface"],
                   "primary": colors["primary"], "text": colors["text"]}
@@ -486,7 +490,7 @@ async def build_agent(request: Request):
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (request_id, now(), app_name, package_id, version_name, version_code,
                  font, colors["background"], colors["surface"], colors["primary"], colors["text"],
-                 screen_title, screen_description, background_image, apk_filename, app_icon, brand_text))
+                 screen_title, screen_description, background_image, apk_filename, app_icon, brand_text, brand_text_en, screen_title_en, screen_description_en))
         log(f"Запущена сборка APK: {app_name} · {package_id} · v{version_name} ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
     except HTTPException:
