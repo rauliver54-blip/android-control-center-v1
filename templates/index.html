@@ -1,5 +1,7 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form></header><main><section class="stats"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><section class="grid"><article class="panel"><h2>Настройка нового APK-проекта</h2><form method="post" action="/projects" class="stack"><label>Название проекта<input name="name" required placeholder="Моё приложение"></label><label>Package ID<input name="package" required value="com.example.myapp"></label><label>Название под иконкой<input name="app_label" required placeholder="My App"></label><label>Текст на экране<textarea name="message" required>Приложение создано в Android Control Center</textarea></label><button>Создать проект</button></form></article><article class="panel"><h2>Добавить устройство</h2><p class="muted">Здесь создаётся запись для регистрации Android-агента. Сборка APK находится в отдельном разделе ниже.</p><form method="post" action="/devices" class="stack"><label>Название устройства<input name="name" required placeholder="Телефон / планшет"></label><button>Добавить в реестр</button></form></article></section><section class="panel"><h2>Сборка APK агента</h2><p class="muted">Независимый процесс сборки Android-агента. Он не добавляет устройство и не меняет реестр. Настройки проектов и их Package ID редактируются в разделе «Проекты».</p><form id="agentBuildForm" class="stack">
-<label>Название приложения<input id="agentAppName" name="app_name" maxlength="50" required value="{{ build_settings.app_name if build_settings else 'Control Center Agent' }}"></label>
+<label>Название приложения под иконкой<input id="agentAppName" name="app_name" maxlength="50" required value="{{ build_settings.app_name if build_settings else 'Control Center Agent' }}"></label>
+<label>Заголовок на экране входа<input id="agentScreenTitle" maxlength="60" required value="{{ build_settings.screen_title if build_settings and build_settings.screen_title else 'Ратник' }}"></label>
+<label>Описание на экране входа<textarea id="agentScreenDescription" maxlength="240" rows="2" required>{{ build_settings.screen_description if build_settings and build_settings.screen_description else 'Управление устройством начинается с вашей учётной записи.' }}</textarea></label>
 <label>Package ID<input id="agentPackageId" name="package_id" maxlength="150" required value="{{ build_settings.package_id if build_settings else 'com.controlcenter.agent' }}" pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}"></label>
 <div class="build-config-grid">
 <label>Версия<input id="agentVersionName" name="version_name" maxlength="32" required value="{{ build_settings.version_name if build_settings else '0.1.0' }}"></label>
@@ -9,6 +11,8 @@
 <h3>Дизайн приложения</h3>
 <p class="muted">Выберите шрифт и цвета. Изменения сразу отображаются в предварительном просмотре и попадут в APK.</p>
 <label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans" {{ 'selected' if not build_settings or build_settings.font == 'sans' else '' }}>Без засечек (Sans)</option><option value="serif" {{ 'selected' if build_settings and build_settings.font == 'serif' else '' }}>С засечками (Serif)</option><option value="monospace" {{ 'selected' if build_settings and build_settings.font == 'monospace' else '' }}>Моноширинный (Monospace)</option></select></label>
+<label>Собственный фон приложения (JPG, PNG или WebP)<input type="file" id="agentBackgroundImage" accept="image/jpeg,image/png,image/webp"></label>
+<p class="muted" id="backgroundImageStatus">Можно загрузить собственное изображение. Оно будет оптимизировано для APK.</p>
 <div class="design-colors">
 <label>Фон приложения<input type="color" id="agentBackground" value="{{ build_settings.background if build_settings else '#101827' }}"></label>
 <label>Фон карточек<input type="color" id="agentSurface" value="{{ build_settings.surface if build_settings else '#1B2638' }}"></label>
@@ -17,13 +21,13 @@
 </div>
 <div class="design-preview" id="agentDesignPreview">
 <div class="preview-brand">RATNIK / SECURE DEVICE</div>
-<div class="preview-card"><div class="preview-title">Ратник</div><p>Управление устройством начинается с вашей учётной записи.</p>
+<div class="preview-card"><div class="preview-title" id="previewScreenTitle">Ратник</div><p id="previewScreenDescription">Управление устройством начинается с вашей учётной записи.</p>
 <div class="preview-input">Email</div><div class="preview-input">Пароль · минимум 8 символов</div>
 <div class="preview-button">Создать аккаунт</div></div>
 </div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
 </section>
-<p class="muted">Выбранные шрифт и цвета сохраняются после запуска сборки и автоматически подставляются при следующем открытии панели. Сейчас формируется отладочный APK (Debug); загрузка собственной иконки и релизная подпись пока не поддерживаются.</p>
+<p class="muted">Название, описание, фон, шрифт и цвета сохраняются после отправки сборки и автоматически подставляются при следующем открытии панели. Сейчас формируется отладочный APK (Debug); загрузка собственной иконки и релизная подпись пока не поддерживаются.</p>
 <button id="agentBuildButton" type="submit">Собрать APK с этими настройками</button></form><div id="agentBuildStatus" class="build-status" role="status" aria-live="polite" hidden>
 <strong id="agentBuildTitle">Подготовка…</strong><p id="agentBuildMessage">Ожидание ответа сервера</p>
 <div class="build-track"><span id="agentBuildBar"></span></div>
@@ -37,6 +41,41 @@
  const form=document.getElementById('agentBuildForm'); if(!form)return;
  const preview=document.getElementById('agentDesignPreview');
  const designFields=['agentFont','agentBackground','agentSurface','agentPrimary','agentText'];
+ let backgroundImageBase64='{{ build_settings.background_image if build_settings and build_settings.background_image else "" }}';
+ const imageInput=document.getElementById('agentBackgroundImage');
+ const imageStatus=document.getElementById('backgroundImageStatus');
+ const screenTitle=document.getElementById('agentScreenTitle');
+ const screenDescription=document.getElementById('agentScreenDescription');
+ function updateTextPreview(){
+  preview.querySelector('#previewScreenTitle').textContent=screenTitle.value;
+  preview.querySelector('#previewScreenDescription').textContent=screenDescription.value;
+ }
+ screenTitle.addEventListener('input',updateTextPreview);
+ screenDescription.addEventListener('input',updateTextPreview);
+ imageInput.addEventListener('change',async()=>{
+  const file=imageInput.files&&imageInput.files[0];if(!file)return;
+  if(!['image/jpeg','image/png','image/webp'].includes(file.type)){imageStatus.textContent='Выберите JPG, PNG или WebP.';imageInput.value='';return;}
+  if(file.size>10*1024*1024){imageStatus.textContent='Файл слишком большой. Максимум 10 МБ.';imageInput.value='';return;}
+  imageStatus.textContent='Оптимизация изображения…';
+  try{
+   const bitmap=await createImageBitmap(file);
+   const scale=Math.min(1,480/bitmap.width,900/bitmap.height);
+   const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const ctx=canvas.getContext('2d');ctx.fillStyle=document.getElementById('agentBackground').value;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+   let blob=null;
+   for(let quality of [0.72,0.62,0.52,0.42,0.32]){
+    blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    if(blob&&blob.size<=28000)break;
+   }
+   if(!blob||blob.size>30000)throw new Error('Не удалось сжать изображение до допустимого размера. Выберите другое изображение.');
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+   backgroundImageBase64=String(dataUrl).split(',')[1]||'';
+   imageStatus.textContent='Фон загружен и оптимизирован ('+Math.round(blob.size/1024)+' КБ).';
+   preview.style.backgroundImage='linear-gradient(#10182755,#10182755),url('+JSON.stringify(dataUrl)+')';preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';
+  }catch(err){imageStatus.textContent=err.message||'Ошибка обработки изображения.';backgroundImageBase64='';}
+ });
+ if(backgroundImageBase64){preview.style.backgroundImage='linear-gradient(#10182755,#10182755),url("data:image/jpeg;base64,'+backgroundImageBase64+'")';preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';imageStatus.textContent='Сохранённый фон загружен.';}
+ updateTextPreview();
  function updateDesignPreview(){
   const font=document.getElementById('agentFont').value;
   preview.style.background=document.getElementById('agentBackground').value;
@@ -103,7 +142,7 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();startClock(0);button.disabled=true;download.hidden=true;error.hidden=true;error.textContent='';
   bar.style.width='5%';panel.hidden=false;title.textContent='Отправка задачи';message.textContent='Запускаем сборку на сервере…';
-  try{const settings={app_name:document.getElementById('agentAppName').value.trim(),package_id:document.getElementById('agentPackageId').value.trim(),version_name:document.getElementById('agentVersionName').value.trim(),version_code:document.getElementById('agentVersionCode').value,font:document.getElementById('agentFont').value,background:document.getElementById('agentBackground').value,surface:document.getElementById('agentSurface').value,primary:document.getElementById('agentPrimary').value,text:document.getElementById('agentText').value};const r=await fetch('/agent/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});if(!r.ok)throw new Error((await r.text()).slice(0,1200)||'HTTP '+r.status);
+  try{const settings={app_name:document.getElementById('agentAppName').value.trim(),screen_title:screenTitle.value.trim(),screen_description:screenDescription.value.trim(),background_image:backgroundImageBase64,package_id:document.getElementById('agentPackageId').value.trim(),version_name:document.getElementById('agentVersionName').value.trim(),version_code:document.getElementById('agentVersionCode').value,font:document.getElementById('agentFont').value,background:document.getElementById('agentBackground').value,surface:document.getElementById('agentSurface').value,primary:document.getElementById('agentPrimary').value,text:document.getElementById('agentText').value};const r=await fetch('/agent/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});if(!r.ok)throw new Error((await r.text()).slice(0,1200)||'HTTP '+r.status);
    if(poll)clearInterval(poll);poll=setInterval(refresh,2000);refresh();
   }catch(err){if(timer){clearInterval(timer);timer=null;}buildStartedAt=null;title.textContent='Не удалось запустить сборку';message.textContent=err.message;button.disabled=false;}
  });
