@@ -151,10 +151,14 @@
   preview.style.backgroundColor=document.getElementById('agentBackground').value;
   preview.style.color=document.getElementById('agentText').value;
   preview.style.fontFamily=font==='serif'?'Georgia,serif':font==='monospace'?'monospace':'system-ui,sans-serif';
-  const surface=document.getElementById('agentSurface').value;
-  const card=preview.querySelector('.preview-card');card.style.background=surface;card.style.color=document.getElementById('agentText').value;
   const darkBg=document.getElementById('agentBackground').value,lightBg='#eef3fa';
   preview.style.backgroundColor=previewDark?darkBg:lightBg;
+  // Keep the selected custom background image visible when theme/colors refresh.
+  if(backgroundImageBase64){
+   const overlay=previewDark?'#10182755':'#eef3fa33';
+   preview.style.backgroundImage='linear-gradient('+overlay+','+overlay+'),url("data:image/jpeg;base64,'+backgroundImageBase64+'")';
+   preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';
+  }
   preview.style.color=previewDark?document.getElementById('agentText').value:'#19253a';
   const card=preview.querySelector('.preview-card');
   card.style.background=previewDark?'rgba(255,255,255,.18)':'rgba(255,255,255,.78)';
