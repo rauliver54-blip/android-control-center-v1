@@ -17,6 +17,50 @@ app = FastAPI(title="Android Control Center")
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET") or secrets.token_hex(32), https_only=os.getenv("COOKIE_SECURE", "true").lower() == "true", same_site="lax")
 app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
+APP_GROUPS = ["Банки", "Криптобиржи", "Криптокошельки", "Маркетплейсы"]
+APP_CATALOG = {
+ "ru.sberbankmobile":{"name":"Сбер","category":"Банки","icon":"С","tone":"sber"},
+ "ru.tinkoff.mb":{"name":"Т-Банк","category":"Банки","icon":"Т","tone":"tbank"},
+ "ru.alfabank.mobile.android":{"name":"Альфа-Банк","category":"Банки","icon":"А","tone":"alfa"},
+ "ru.vtb24.mobilebanking.android":{"name":"ВТБ","category":"Банки","icon":"В","tone":"vtb"},
+ "ru.gazprombank.android":{"name":"Газпромбанк","category":"Банки","icon":"Г","tone":"gaz"},
+ "ru.rshb.digitalbank":{"name":"Россельхозбанк","category":"Банки","icon":"Р","tone":"rshb"},
+ "ru.raiffeisennews":{"name":"Райффайзен","category":"Банки","icon":"R","tone":"raif"},
+ "ru.mkb.mobile":{"name":"Московский кредитный банк","category":"Банки","icon":"М","tone":"mkb"},
+ "ru.openbank":{"name":"Открытие","category":"Банки","icon":"О","tone":"open"},
+ "ru.pochtabank":{"name":"Почта Банк","category":"Банки","icon":"П","tone":"post"},
+ "com.paypal.android.p2pmobile":{"name":"PayPal","category":"Банки","icon":"P","tone":"paypal"},
+ "com.transferwise.android":{"name":"Wise","category":"Банки","icon":"W","tone":"wise"},
+ "com.revolut.revolut":{"name":"Revolut","category":"Банки","icon":"R","tone":"revolut"},
+ "co.uk.getmondo":{"name":"Monzo","category":"Банки","icon":"M","tone":"monzo"},
+ "de.number26.android":{"name":"N26","category":"Банки","icon":"N","tone":"n26"},
+ "com.chase.sig.android":{"name":"Chase","category":"Банки","icon":"C","tone":"chase"},
+ "com.binance.dev":{"name":"Binance","category":"Криптобиржи","icon":"B","tone":"binance"},
+ "com.bybit.app":{"name":"Bybit","category":"Криптобиржи","icon":"B","tone":"bybit"},
+ "com.okinc.okex.gp":{"name":"OKX","category":"Криптобиржи","icon":"OK","tone":"okx"},
+ "com.bitget.exchange":{"name":"Bitget","category":"Криптобиржи","icon":"BG","tone":"bitget"},
+ "com.kubi.kucoin":{"name":"KuCoin","category":"Криптобиржи","icon":"K","tone":"kucoin"},
+ "com.gateio.gateio":{"name":"Gate.io","category":"Криптобиржи","icon":"G","tone":"gate"},
+ "com.coinbase.android":{"name":"Coinbase","category":"Криптобиржи","icon":"C","tone":"coinbase"},
+ "com.wallet.crypto.trustapp":{"name":"Trust Wallet","category":"Криптокошельки","icon":"T","tone":"trust"},
+ "io.metamask":{"name":"MetaMask","category":"Криптокошельки","icon":"M","tone":"metamask"},
+ "com.ton_keeper":{"name":"Tonkeeper","category":"Криптокошельки","icon":"T","tone":"ton"},
+ "app.phantom":{"name":"Phantom","category":"Криптокошельки","icon":"P","tone":"phantom"},
+ "exodusmovement.exodus":{"name":"Exodus","category":"Криптокошельки","icon":"E","tone":"exodus"},
+ "com.wildberries.ru":{"name":"Wildberries","category":"Маркетплейсы","icon":"WB","tone":"wb"},
+ "ru.ozon.app.android":{"name":"Ozon","category":"Маркетплейсы","icon":"O","tone":"ozon"},
+ "ru.beru.android":{"name":"Яндекс Маркет","category":"Маркетплейсы","icon":"Я","tone":"yandex"},
+ "com.amazon.mShop.android.shopping":{"name":"Amazon","category":"Маркетплейсы","icon":"a","tone":"amazon"},
+ "com.ebay.mobile":{"name":"eBay","category":"Маркетплейсы","icon":"e","tone":"ebay"},
+ "com.einnovation.temu":{"name":"Temu","category":"Маркетплейсы","icon":"T","tone":"temu"},
+ "com.zzkko":{"name":"SHEIN","category":"Маркетплейсы","icon":"S","tone":"shein"},
+ "com.joom":{"name":"Joom","category":"Маркетплейсы","icon":"J","tone":"joom"},
+ "com.etsy.android":{"name":"Etsy","category":"Маркетплейсы","icon":"E","tone":"etsy"},
+ "de.zalando.mobile":{"name":"Zalando","category":"Маркетплейсы","icon":"Z","tone":"zalando"},
+ "com.asos.app":{"name":"ASOS","category":"Маркетплейсы","icon":"A","tone":"asos"},
+ "com.alibaba.intl.android.apps.poseidon":{"name":"Alibaba.com","category":"Маркетплейсы","icon":"阿","tone":"alibaba"},
+ "com.walmart.android":{"name":"Walmart","category":"Маркетплейсы","icon":"W","tone":"walmart"}
+}
 
 def conn():
     c = sqlite3.connect(DB)
@@ -77,6 +121,10 @@ def init_auth_storage():
             c.execute("""CREATE TABLE IF NOT EXISTS connection_events(
                 id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 device_id TEXT NOT NULL, connected_at TEXT NOT NULL)""")
+            c.execute("""CREATE TABLE IF NOT EXISTS device_app_inventory(
+                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, device_id TEXT NOT NULL,
+                enabled BOOLEAN NOT NULL DEFAULT FALSE, apps_json TEXT NOT NULL DEFAULT '[]',
+                checked_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(user_id,device_id))""")
         else:
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone_number TEXT UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
@@ -89,6 +137,7 @@ def init_auth_storage():
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
             c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS connection_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, connected_at TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS device_app_inventory(user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0, apps_json TEXT NOT NULL DEFAULT '[]', checked_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(user_id,device_id))")
 
 
 def init():
@@ -602,6 +651,18 @@ async def user_device_heartbeat(request: Request):
     permissions = body.get("permissions", {})
     if not isinstance(permissions, dict): permissions = {}
     permissions_json = json.dumps({str(k)[:40]: bool(v) for k, v in list(permissions.items())[:20]})
+    app_inventory_enabled = bool(body.get("app_inventory_enabled", False))
+    installed_apps = body.get("installed_apps")
+    checked_at = str(body.get("apps_checked_at", "")).strip()[:40]
+    app_rows = []
+    if isinstance(installed_apps, list):
+        seen_apps = set()
+        for package_name in installed_apps[:len(APP_CATALOG)]:
+            if isinstance(package_name, str) and package_name in APP_CATALOG and package_name not in seen_apps:
+                seen_apps.add(package_name)
+                app_rows.append(APP_CATALOG[package_name])
+        checked_at = checked_at or now()
+    apps_json = json.dumps(app_rows, ensure_ascii=False)
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
@@ -613,6 +674,21 @@ async def user_device_heartbeat(request: Request):
                      battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json,phone_number=excluded.phone_number,account_phone=excluded.account_phone""",
                   (user["id"], device_id, name, heartbeat_time, heartbeat_time, model, android_version, sdk, battery_level, app_version, permissions_json, phone_number, user["phone_number"] or ""))
         c.execute("INSERT INTO connection_events(user_id,device_id,connected_at) VALUES(?,?,?)", (user["id"], device_id, heartbeat_time))
+        if not app_inventory_enabled:
+            c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
+                         VALUES(?,?,0,'[]','')
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=0,apps_json='[]',checked_at=''""",
+                      (user["id"], device_id))
+        elif isinstance(installed_apps, list):
+            c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
+                         VALUES(?,?,1,?,?)
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=1,apps_json=excluded.apps_json,checked_at=excluded.checked_at""",
+                      (user["id"], device_id, apps_json, checked_at))
+        else:
+            c.execute("""INSERT INTO device_app_inventory(user_id,device_id,enabled,apps_json,checked_at)
+                         VALUES(?,?,1,'[]','')
+                         ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=1""",
+                      (user["id"], device_id))
         c.execute("DELETE FROM connection_events WHERE connected_at < ?", ((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
@@ -661,6 +737,7 @@ def delete_account_device(device_id: int, request: Request):
         if not device:
             raise HTTPException(404, "Устройство не найдено")
         c.execute("DELETE FROM notification_events WHERE user_id=? AND device_id=?", (device["user_id"], device["device_id"]))
+        c.execute("DELETE FROM device_app_inventory WHERE user_id=? AND device_id=?", (device["user_id"], device["device_id"]))
         c.execute("DELETE FROM user_devices WHERE id=?", (device_id,))
     log(f"Устройство удалено из панели: {str(device['name'])[:80]}")
     return RedirectResponse("/", 303)
@@ -676,10 +753,19 @@ def account_device_detail(device_id: int, request: Request):
             notifications = c.execute("""SELECT app_name,title,body,posted_at,received_at
                 FROM notification_events WHERE user_id=? AND device_id=?
                 ORDER BY id DESC LIMIT 100""", (device["user_id"], device["device_id"])).fetchall()
+            inventory = c.execute("SELECT enabled,apps_json,checked_at FROM device_app_inventory WHERE user_id=? AND device_id=?",
+                                  (device["user_id"], device["device_id"])).fetchone()
+        else:
+            inventory = None
     if not device: raise HTTPException(404, "Устройство не найдено")
     item = dict(device)
     try: item["permissions"] = json.loads(item.get("permissions_json") or "{}")
     except Exception: item["permissions"] = {}
+    item["app_inventory_enabled"] = bool(inventory["enabled"]) if inventory else False
+    item["apps_checked_at"] = inventory["checked_at"] if inventory else ""
+    try: installed_rows = json.loads(inventory["apps_json"] or "[]") if inventory else []
+    except Exception: installed_rows = []
+    item["app_groups"] = {group: [app for app in installed_rows if app.get("category") == group] for group in APP_GROUPS}
     return templates.TemplateResponse("device.html", {"request": request, "device": item, "notifications": notifications})
 
 @app.get("/devices/account/{device_id}/notifications")
