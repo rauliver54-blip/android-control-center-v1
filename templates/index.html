@@ -16,9 +16,10 @@
 <label>Цвет текста<input type="color" id="agentText" value="{{ build_settings.text if build_settings else '#F3F6FC' }}"></label>
 </div>
 <div class="design-preview" id="agentDesignPreview">
-<div class="preview-title">Ратник</div><p>Войдите или создайте учебную учётную запись</p>
-<div class="preview-input">Email</div><div class="preview-input">Пароль</div>
-<div class="preview-button">Создать аккаунт</div>
+<div class="preview-brand">RATNIK / SECURE DEVICE</div>
+<div class="preview-card"><div class="preview-title">Ратник</div><p>Управление устройством начинается с вашей учётной записи.</p>
+<div class="preview-input">Email</div><div class="preview-input">Пароль · минимум 8 символов</div>
+<div class="preview-button">Создать аккаунт</div></div>
 </div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
 </section>
@@ -41,7 +42,9 @@
   preview.style.background=document.getElementById('agentBackground').value;
   preview.style.color=document.getElementById('agentText').value;
   preview.style.fontFamily=font==='serif'?'Georgia,serif':font==='monospace'?'monospace':'system-ui,sans-serif';
-  preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=document.getElementById('agentSurface').value;x.style.color=document.getElementById('agentText').value;});
+  const surface=document.getElementById('agentSurface').value;
+  const card=preview.querySelector('.preview-card');card.style.background=surface;card.style.color=document.getElementById('agentText').value;
+  preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=document.getElementById('agentBackground').value;x.style.color=document.getElementById('agentText').value;});
   const button=preview.querySelector('.preview-button');button.style.background=document.getElementById('agentPrimary').value;
   button.style.color=contrast(document.getElementById('agentPrimary').value);
  }
