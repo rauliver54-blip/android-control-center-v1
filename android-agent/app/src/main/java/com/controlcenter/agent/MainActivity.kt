@@ -4,11 +4,15 @@ import android.app.Activity
 import android.os.Bundle
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.content.res.ColorStateList
+import android.view.Gravity
+import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -26,6 +30,8 @@ class MainActivity : Activity() {
     private lateinit var email: EditText
     private lateinit var password: EditText
     private lateinit var status: TextView
+    private lateinit var submit: Button
+    private lateinit var switch: Button
     private var registering = true
     private var bg = Color.rgb(16, 24, 39)
     private var surface = Color.rgb(27, 38, 56)
@@ -45,80 +51,181 @@ class MainActivity : Activity() {
             else -> Typeface.create("sans-serif", Typeface.NORMAL)
         }
 
-        val layout = LinearLayout(this).apply {
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.setBackgroundColor(bg)
+
+        val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(32, 48, 32, 32)
+            setPadding(dp(24), dp(34), dp(24), dp(30))
             setBackgroundColor(bg)
+        }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bg)
+            addView(content, ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+
+        val brand = TextView(this).apply {
+            text = "RATNIK  /  SECURE DEVICE"
+            textSize = 11f
+            letterSpacing = 0.12f
+            setTextColor(primary)
+            typeface = Typeface.create(font, Typeface.BOLD)
         }
         val title = TextView(this).apply {
             text = "Ратник"
-            textSize = 28f
+            textSize = 32f
             setTextColor(foreground)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         val subtitle = TextView(this).apply {
-            text = "Войдите или создайте учебную учётную запись"
+            text = "Управление устройством начинается с вашей учётной записи."
             textSize = 15f
+            setTextColor(foreground.withAlpha(190))
+            typeface = font
+            setLineSpacing(dp(3).toFloat(), 1f)
+        }
+        content.addView(brand, matchWrap())
+        content.addView(title, marginParams(top = 10))
+        content.addView(subtitle, marginParams(top = 6, bottom = 24))
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(22), dp(20), dp(20))
+            background = rounded(surface, 22)
+        }
+        val cardTitle = TextView(this).apply {
+            text = "Учётная запись"
+            textSize = 20f
             setTextColor(foreground)
+            typeface = Typeface.create(font, Typeface.BOLD)
+        }
+        val cardHint = TextView(this).apply {
+            text = "Войдите или создайте новую учебную запись"
+            textSize = 13f
+            setTextColor(foreground.withAlpha(175))
             typeface = font
         }
+        card.addView(cardTitle, matchWrap())
+        card.addView(cardHint, marginParams(top = 5, bottom = 20))
+
         email = EditText(this).apply {
             hint = "Email"
             setSingleLine(true)
             inputType = 33
+            textSize = 15f
             setTextColor(foreground)
-            setHintTextColor(foreground.withAlpha(150))
+            setHintTextColor(foreground.withAlpha(145))
             typeface = font
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = rounded(bg, 12, foreground.withAlpha(45))
         }
         password = EditText(this).apply {
-            hint = "Пароль (не менее 8 символов)"
+            hint = "Пароль · минимум 8 символов"
             setSingleLine(true)
             inputType = 129
+            textSize = 15f
             setTextColor(foreground)
-            setHintTextColor(foreground.withAlpha(150))
+            setHintTextColor(foreground.withAlpha(145))
             typeface = font
+            setPadding(dp(14), dp(13), dp(14), dp(13))
+            background = rounded(bg, 12, foreground.withAlpha(45))
         }
-        val submit = Button(this).apply {
+        card.addView(fieldLabel("ЭЛЕКТРОННАЯ ПОЧТА"), marginParams(bottom = 7))
+        card.addView(email, marginParams(bottom = 15))
+        card.addView(fieldLabel("ПАРОЛЬ"), marginParams(bottom = 7))
+        card.addView(password, matchWrap())
+
+        submit = Button(this).apply {
             text = "Создать аккаунт"
-            backgroundTintList = ColorStateList.valueOf(primary)
+            isAllCaps = false
+            textSize = 15f
+            minHeight = dp(52)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = rounded(primary, 13)
             setTextColor(contrastColor(primary))
             typeface = Typeface.create(font, Typeface.BOLD)
         }
-        val switch = Button(this).apply {
+        switch = Button(this).apply {
             text = "У меня уже есть аккаунт"
+            isAllCaps = false
+            textSize = 14f
+            minHeight = dp(48)
             backgroundTintList = ColorStateList.valueOf(surface)
             setTextColor(foreground)
             typeface = font
         }
+        card.addView(submit, marginParams(top = 20))
+        card.addView(switch, marginParams(top = 8))
+        content.addView(card, matchWrap())
+
         status = TextView(this).apply {
-            text = "Устройство подключается только к вашему аккаунту. Агент отправляет сигнал присутствия."
-            textSize = 14f
-            setTextColor(foreground)
+            text = "После входа устройство будет связано с вашей учётной записью."
+            textSize = 13f
+            setTextColor(foreground.withAlpha(180))
+            typeface = font
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(15), dp(12), dp(15))
+        }
+        content.addView(status, marginParams(top = 12))
+        val footer = TextView(this).apply {
+            text = "ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ  ·  RATNIK"
+            textSize = 10f
+            letterSpacing = 0.08f
+            setTextColor(foreground.withAlpha(110))
+            gravity = Gravity.CENTER
             typeface = font
         }
-        layout.addView(title)
-        layout.addView(subtitle)
-        layout.addView(email, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        layout.addView(password, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        layout.addView(submit)
-        layout.addView(switch)
-        layout.addView(status)
-        setContentView(layout)
+        content.addView(footer, marginParams(top = 14))
+        setContentView(scroll)
 
         submit.setOnClickListener { authenticate(if (registering) "register" else "login") }
         switch.setOnClickListener {
             registering = !registering
             submit.text = if (registering) "Создать аккаунт" else "Войти"
             switch.text = if (registering) "У меня уже есть аккаунт" else "Создать новый аккаунт"
-            status.text = if (registering) "Регистрация нового учебного аккаунта" else "Вход в существующий аккаунт"
+            cardTitle.text = if (registering) "Создание аккаунта" else "Вход в аккаунт"
+            cardHint.text = if (registering) "Укажите email и придумайте пароль" else "Введите данные существующей учётной записи"
+            status.text = if (registering) "Новая учётная запись будет создана на защищённом сервере." else "Войдите, чтобы связать устройство с аккаунтом."
         }
         if (!prefs.getString("token", null).isNullOrBlank()) showConnected()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+
+    private fun matchWrap() = LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+    )
+
+    private fun marginParams(top: Int = 0, bottom: Int = 0) =
+        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+            topMargin = dp(top)
+            bottomMargin = dp(bottom)
+        }
+
+    private fun rounded(color: Int, radiusDp: Int, strokeColor: Int? = null): GradientDrawable =
+        GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radiusDp).toFloat()
+            if (strokeColor != null) setStroke(dp(1), strokeColor)
+        }
+
+    private fun fieldLabel(value: String) = TextView(this).apply {
+        text = value
+        textSize = 10f
+        letterSpacing = 0.08f
+        setTextColor(foreground.withAlpha(175))
+        typeface = Typeface.create(font, Typeface.BOLD)
     }
 
     private fun readColor(resource: Int, fallback: String): Int =
         try { Color.parseColor(getString(resource)) } catch (_: Exception) { Color.parseColor(fallback) }
 
-    private fun Int.withAlpha(alpha: Int): Int = Color.argb(alpha, Color.red(this), Color.green(this), Color.blue(this))
+    private fun Int.withAlpha(alpha: Int): Int =
+        Color.argb(alpha, Color.red(this), Color.green(this), Color.blue(this))
 
     private fun contrastColor(color: Int): Int {
         val luminance = (0.299 * Color.red(color) + 0.587 * Color.green(color) + 0.114 * Color.blue(color))
@@ -133,13 +240,17 @@ class MainActivity : Activity() {
             return
         }
         status.text = "Подключение к серверу…"
+        submit.isEnabled = false
         executor.execute {
             try {
                 val payload = JSONObject().put("email", mail).put("password", pass)
                 val result = postJson("https://android-control-center-v1.onrender.com/auth/$action", payload, null)
                 val token = result.getString("token")
                 prefs.edit().putString("token", token).putString("email", result.getString("email")).apply()
-                runOnUiThread { showConnected() }
+                runOnUiThread {
+                    submit.isEnabled = true
+                    showConnected()
+                }
                 val heartbeat = OneTimeWorkRequestBuilder<HeartbeatWorker>().build()
                 val periodic = PeriodicWorkRequestBuilder<HeartbeatWorker>(15, TimeUnit.MINUTES).build()
                 WorkManager.getInstance(this).enqueue(heartbeat)
@@ -147,7 +258,10 @@ class MainActivity : Activity() {
                     "device-heartbeat", ExistingPeriodicWorkPolicy.UPDATE, periodic
                 )
             } catch (e: Exception) {
-                runOnUiThread { status.text = e.message ?: "Не удалось выполнить запрос" }
+                runOnUiThread {
+                    submit.isEnabled = true
+                    status.text = e.message ?: "Не удалось выполнить запрос"
+                }
             }
         }
     }
