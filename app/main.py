@@ -628,6 +628,16 @@ async def receive_device_notification(request: Request):
                   (user["id"], device_id, user["id"], device_id))
     return {"status": "ok"}
 
+@app.get("/devices/account/{device_id}/delete", response_class=HTMLResponse)
+def confirm_delete_account_device(device_id: int, request: Request):
+    require_admin(request)
+    with auth_conn() as c:
+        device = c.execute("SELECT name FROM user_devices WHERE id=?", (device_id,)).fetchone()
+    if not device:
+        raise HTTPException(404, "Устройство не найдено")
+    device_name = html.escape(str(device["name"]))
+    return HTMLResponse(f"""<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Подтверждение удаления</title><body style="font:16px system-ui;max-width:560px;margin:12vh auto;padding:24px;background:#101827;color:#f3f6fc"><h1>Удалить устройство?</h1><p>Устройство «{device_name}» и связанные с ним уведомления будут удалены из панели. Само приложение на телефоне удалено не будет. Устройство сможет зарегистрироваться повторно.</p><form method="post" action="/devices/account/{device_id}/delete"><button type="submit" style="padding:12px 18px;background:#b42318;color:white;border:0;border-radius:8px">Подтвердить удаление</button> <a href="/" style="color:#cbd5e1;margin-left:12px">Отмена</a></form></body></html>""")
+
 @app.post("/devices/account/{device_id}/delete")
 def delete_account_device(device_id: int, request: Request):
     require_admin(request)
