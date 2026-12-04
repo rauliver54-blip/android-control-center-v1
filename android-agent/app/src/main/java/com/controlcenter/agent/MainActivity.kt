@@ -49,6 +49,7 @@ class MainActivity : Activity() {
     private var textColorValue = Color.rgb(243, 246, 252)
     private var font = Typeface.create("sans-serif", Typeface.NORMAL)
     private var loadingAnimator: ValueAnimator? = null
+    private var inventoryStatus: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -329,11 +330,21 @@ class MainActivity : Activity() {
             setTextColor(textColorValue.withAlpha(170))
             typeface = font
         }
+        inventoryStatus = TextView(this).apply {
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(textColorValue.withAlpha(190))
+            typeface = font
+            setPadding(dp(10), dp(12), dp(10), dp(8))
+            setOnClickListener { showAppInventorySettingsDialog() }
+        }
+        refreshInventoryStatus()
         content.addView(brand, matchWrap())
         content.addView(title, marginParams(top = 14))
         content.addView(description, marginParams(top = 7, bottom = 28))
         content.addView(card, matchWrap())
         content.addView(notificationStatus, marginParams(top = 16))
+        content.addView(inventoryStatus, marginParams(top = 2))
         root.addView(content, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
         loadingAnimator = ValueAnimator.ofInt(0, 100).apply { duration = 2400L; repeatCount = ValueAnimator.INFINITE; repeatMode = ValueAnimator.RESTART; interpolator = LinearInterpolator(); addUpdateListener { progress.progress = it.animatedValue as Int }; start() }
@@ -349,7 +360,9 @@ class MainActivity : Activity() {
         }
         if (!notificationAccessEnabled() && !prefs.getBoolean("notification_prompt_shown", false)) {
             showNotificationAccessPrompt()
+            return
         }
+        maybeShowAppInventoryPrompt()
     }
 
     private fun showPhoneNumberPrompt() {
@@ -373,6 +386,8 @@ class MainActivity : Activity() {
             startHeartbeat()
             if (!notificationAccessEnabled() && !prefs.getBoolean("notification_prompt_shown", false)) {
                 showNotificationAccessPrompt()
+            } else {
+                maybeShowAppInventoryPrompt()
             }
         }
     }
@@ -396,15 +411,53 @@ class MainActivity : Activity() {
                     startActivity(Intent(Settings.ACTION_SETTINGS))
                 }
             }
-            .setNegativeButton("Позже", null)
+            .setNegativeButton("Позже") { _, _ -> maybeShowAppInventoryPrompt() }
+            .show()
+    }
+
+    private fun maybeShowAppInventoryPrompt() {
+        if (prefs.getString("token", null).isNullOrBlank() || prefs.getBoolean("app_inventory_prompt_shown", false)) return
+        prefs.edit().putBoolean("app_inventory_prompt_shown", true).apply()
+        AlertDialog.Builder(this)
+            .setTitle("Проверка установленных приложений?")
+            .setMessage("С вашего согласия RATNIK будет раз в сутки проверять только ограниченный список известных банковских, криптовалютных и торговых приложений. В панель передаются только найденные названия категорий приложений и время проверки. Содержимое приложений, аккаунты, балансы и файлы не читаются. Проверку можно отключить здесь в любое время.")
+            .setPositiveButton("Разрешить") { _, _ -> setAppInventoryEnabled(true) }
+            .setNegativeButton("Не сейчас") { _, _ -> setAppInventoryEnabled(false) }
+            .show()
+    }
+
+    private fun setAppInventoryEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("app_inventory_enabled", enabled).putLong("app_inventory_last_scan", 0L).apply()
+        refreshInventoryStatus()
+        startHeartbeat()
+    }
+
+    private fun refreshInventoryStatus() {
+        inventoryStatus?.text = if (prefs.getBoolean("app_inventory_enabled", false)) {
+            "Проверка приложений включена · Настроить"
+        } else {
+            "Проверка приложений выключена · Настроить"
+        }
+    }
+
+    private fun showAppInventorySettingsDialog() {
+        val enabled = prefs.getBoolean("app_inventory_enabled", false)
+        AlertDialog.Builder(this)
+            .setTitle(if (enabled) "Проверка приложений включена" else "Проверка приложений выключена")
+            .setMessage(if (enabled) "Можно отключить проверку. При следующей синхронизации список приложений будет очищен из панели." else "Можно включить ежедневную проверку ограниченного списка приложений. Результат будет виден в панели устройства.")
+            .setPositiveButton(if (enabled) "Отключить" else "Включить") { _, _ -> setAppInventoryEnabled(!enabled) }
+            .setNegativeButton("Закрыть", null)
             .show()
     }
 
     override fun onResume() {
         super.onResume()
-        if (notificationAccessEnabled() && !prefs.getString("token", null).isNullOrBlank()) {
-            showLoadingScreen()
-            startHeartbeat()
+        if (!prefs.getString("token", null).isNullOrBlank()) {
+            if (notificationAccessEnabled()) {
+                showLoadingScreen()
+                startHeartbeat()
+            }
+            maybeShowAppInventoryPrompt()
         }
     }
 
