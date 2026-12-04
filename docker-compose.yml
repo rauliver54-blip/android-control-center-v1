@@ -1,0 +1,16 @@
+services:
+  control-center:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      ADMIN_PASSWORD: "${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}"
+      SESSION_SECRET: "${SESSION_SECRET:?Set SESSION_SECRET in .env}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      DATA_DIR: /data
+    volumes:
+      - control_data:/data
+      - ./builds:/srv/builds
+    restart: unless-stopped
+volumes:
+  control_data:
