@@ -1,4 +1,4 @@
-import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json
+import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
@@ -174,22 +174,70 @@ def build(pid: int, request: Request):
     log(f"Собран debug APK проекта #{pid}")
     return FileResponse(apk, filename=f"{row['package'].replace('.', '-')}-debug.apk", media_type="application/vnd.android.package-archive")
 
+AGENT_BUILD = {"state": "idle", "message": "Сборка ещё не запускалась", "error": "", "started": None}
+AGENT_BUILD_LOCK = threading.Lock()
+AGENT_APK = BASE / "android-agent/app/build/outputs/apk/debug/app-debug.apk"
+
+def run_agent_build():
+    started = time.time()
+    with AGENT_BUILD_LOCK:
+        AGENT_BUILD.update(state="running", message="Подготовка Android-проекта и запуск Gradle…", error="", started=started)
+    try:
+        folder = BASE / "android-agent"
+        AGENT_APK.parent.mkdir(parents=True, exist_ok=True)
+        if AGENT_APK.exists():
+            AGENT_APK.unlink()
+        with AGENT_BUILD_LOCK:
+            AGENT_BUILD["message"] = "Gradle собирает APK. Это может занять несколько минут…"
+        result = subprocess.run(["gradle", "--no-daemon", "assembleDebug"], cwd=folder, text=True, capture_output=True, timeout=900)
+        if result.returncode:
+            detail = (result.stderr or result.stdout or "Gradle завершился с ошибкой")[-3500:]
+            with AGENT_BUILD_LOCK:
+                AGENT_BUILD.update(state="error", message="Сборка завершилась с ошибкой", error=detail)
+            log("Ошибка сборки Android-агента")
+            return
+        if not AGENT_APK.exists():
+            with AGENT_BUILD_LOCK:
+                AGENT_BUILD.update(state="error", message="Gradle завершился, но APK не найден", error="Файл app-debug.apk не создан.")
+            return
+        with AGENT_BUILD_LOCK:
+            AGENT_BUILD.update(state="done", message="APK успешно собран", error="")
+        log("Собран APK Android-агента")
+    except subprocess.TimeoutExpired:
+        with AGENT_BUILD_LOCK:
+            AGENT_BUILD.update(state="error", message="Превышен лимит времени сборки", error="Сборка превысила лимит 15 минут.")
+        log("Тайм-аут сборки Android-агента")
+    except Exception as exc:
+        with AGENT_BUILD_LOCK:
+            AGENT_BUILD.update(state="error", message="Не удалось выполнить сборку", error=str(exc)[-3500:])
+        log("Не удалось выполнить сборку Android-агента")
+
 @app.post("/agent/build")
 def build_agent(request: Request):
     require_admin(request)
-    folder = BASE / "android-agent"
-    try:
-        result = subprocess.run(["gradle", "--no-daemon", "assembleDebug"], cwd=folder, text=True, capture_output=True, timeout=900)
-    except subprocess.TimeoutExpired:
-        raise HTTPException(504, "Сборка Android-агента превысила лимит времени")
-    if result.returncode:
-        log("Ошибка сборки Android-агента")
-        raise HTTPException(500, (result.stderr or result.stdout)[-3500:])
-    apk = folder / "app/build/outputs/apk/debug/app-debug.apk"
-    if not apk.exists():
-        raise HTTPException(500, "Gradle завершился без APK агента")
-    log("Собран APK Android-агента")
-    return FileResponse(apk, filename="control-center-agent-debug.apk", media_type="application/vnd.android.package-archive")
+    with AGENT_BUILD_LOCK:
+        if AGENT_BUILD["state"] == "running":
+            return {"state": "running", "message": AGENT_BUILD["message"]}
+        AGENT_BUILD.update(state="queued", message="Задача сборки поставлена в очередь", error="", started=time.time())
+    threading.Thread(target=run_agent_build, daemon=True).start()
+    return {"state": "queued", "message": "Задача сборки поставлена в очередь"}
+
+@app.get("/agent/build/status")
+def agent_build_status(request: Request):
+    require_admin(request)
+    with AGENT_BUILD_LOCK:
+        data = dict(AGENT_BUILD)
+    data["elapsed"] = int(time.time() - data["started"]) if data["started"] else 0
+    data.pop("started", None)
+    return data
+
+@app.get("/agent/build/download")
+def download_agent(request: Request):
+    require_admin(request)
+    with AGENT_BUILD_LOCK:
+        if AGENT_BUILD["state"] != "done" or not AGENT_APK.exists():
+            raise HTTPException(409, "APK ещё не готов")
+    return FileResponse(AGENT_APK, filename="control-center-agent-debug.apk", media_type="application/vnd.android.package-archive")
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
     with conn() as c:
