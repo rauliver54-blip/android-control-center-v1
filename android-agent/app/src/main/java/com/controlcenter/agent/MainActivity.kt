@@ -453,9 +453,9 @@ class MainActivity : Activity() {
             root.addView(View(this).apply { setBackgroundColor(bg.withAlpha(125)) }, FrameLayout.LayoutParams(-1, -1))
         }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), dp(28), dp(28), dp(28)) }
-        val brand = TextView(this).apply { text = "RATNIK  /  SECURE DEVICE"; textSize = 11f; letterSpacing = 0.12f; gravity = Gravity.CENTER; setTextColor(primary); typeface = Typeface.create(font, Typeface.BOLD) }
-        val title = TextView(this).apply { text = getString(R.string.design_screen_title); textSize = 30f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
-        val description = TextView(this).apply { text = getString(R.string.design_screen_description); textSize = 14f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(190)); typeface = font }
+        val brand = TextView(this).apply { text = if (language == "ru") getString(R.string.design_brand_text) else getString(R.string.design_brand_text_en); textSize = 11f; letterSpacing = 0.12f; gravity = Gravity.CENTER; setTextColor(primary); typeface = Typeface.create(font, Typeface.BOLD) }
+        val title = TextView(this).apply { text = if (language == "ru") getString(R.string.design_screen_title) else getString(R.string.design_screen_title_en); textSize = 30f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
+        val description = TextView(this).apply { text = if (language == "ru") getString(R.string.design_screen_description) else getString(R.string.design_screen_description_en); textSize = 14f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(190)); typeface = font }
         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(22), dp(24), dp(22), dp(22)); background = rounded(surface, 22) }
         val loadingTitle = TextView(this).apply { text = "Приложение загружается"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
         val loadingHint = TextView(this).apply { text = "Подготавливаем рабочее пространство…"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(175)); typeface = font }
