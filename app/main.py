@@ -70,9 +70,6 @@ def init_auth_storage():
                 ("sdk", "INTEGER NOT NULL DEFAULT 0"), ("battery_level", "INTEGER NOT NULL DEFAULT -1"),
                 ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'"), ("phone_number", "TEXT NOT NULL DEFAULT ''")]:
                 c.execute(f"ALTER TABLE user_devices ADD COLUMN IF NOT EXISTS {column} {definition}")
-            c.execute("""CREATE TABLE IF NOT EXISTS revoked_user_devices(
-                user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE, device_id TEXT NOT NULL,
-                revoked_at TEXT NOT NULL, PRIMARY KEY(user_id,device_id))""")
             c.execute("""CREATE TABLE IF NOT EXISTS notification_events(
                 id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL,
@@ -87,7 +84,6 @@ def init_auth_storage():
             cols = [r["name"] for r in c.execute("PRAGMA table_info(user_devices)").fetchall()]
             for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'"),("phone_number","TEXT NOT NULL DEFAULT ''"),("account_phone","TEXT NOT NULL DEFAULT ''")]:
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
-            c.execute("CREATE TABLE IF NOT EXISTS revoked_user_devices(user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, revoked_at TEXT NOT NULL, PRIMARY KEY(user_id,device_id))")
             c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
 
 
@@ -597,8 +593,6 @@ async def user_device_heartbeat(request: Request):
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
-        if c.execute("SELECT 1 FROM revoked_user_devices WHERE user_id=? AND device_id=?", (user["id"], device_id)).fetchone():
-            raise HTTPException(403, "Это устройство удалено из панели администратора")
         c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number,account_phone)
                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
@@ -641,9 +635,6 @@ def delete_account_device(device_id: int, request: Request):
         device = c.execute("SELECT user_id,device_id,name FROM user_devices WHERE id=?", (device_id,)).fetchone()
         if not device:
             raise HTTPException(404, "Устройство не найдено")
-        c.execute("""INSERT INTO revoked_user_devices(user_id,device_id,revoked_at) VALUES(?,?,?)
-                     ON CONFLICT(user_id,device_id) DO UPDATE SET revoked_at=excluded.revoked_at""",
-                  (device["user_id"], device["device_id"], now()))
         c.execute("DELETE FROM notification_events WHERE user_id=? AND device_id=?", (device["user_id"], device["device_id"]))
         c.execute("DELETE FROM user_devices WHERE id=?", (device_id,))
     log(f"Устройство удалено из панели: {str(device['name'])[:80]}")
