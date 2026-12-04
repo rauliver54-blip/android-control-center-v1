@@ -12,7 +12,7 @@
 <p class="muted">Выберите шрифт и цвета. Изменения сразу отображаются в предварительном просмотре и попадут в APK.</p>
 <label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans" {{ 'selected' if not build_settings or build_settings.font == 'sans' else '' }}>Без засечек (Sans)</option><option value="serif" {{ 'selected' if build_settings and build_settings.font == 'serif' else '' }}>С засечками (Serif)</option><option value="monospace" {{ 'selected' if build_settings and build_settings.font == 'monospace' else '' }}>Моноширинный (Monospace)</option></select></label>
 <label>Собственный фон приложения (JPG, PNG или WebP)<input type="file" id="agentBackgroundImage" accept="image/jpeg,image/png,image/webp"></label>
-<p class="muted" id="backgroundImageStatus">Можно загрузить собственное изображение. Оно будет оптимизировано для APK.</p>
+<p class="muted" id="backgroundImageStatus">Можно загрузить собственное изображение. Оно будет оптимизировано для APK.</p><button type="button" class="ghost small" id="clearBackgroundImage">Убрать изображение</button>
 <div class="design-colors">
 <label>Фон приложения<input type="color" id="agentBackground" value="{{ build_settings.background if build_settings else '#101827' }}"></label>
 <label>Фон карточек<input type="color" id="agentSurface" value="{{ build_settings.surface if build_settings else '#1B2638' }}"></label>
@@ -44,6 +44,7 @@
  let backgroundImageBase64='{{ build_settings.background_image if build_settings and build_settings.background_image else "" }}';
  const imageInput=document.getElementById('agentBackgroundImage');
  const imageStatus=document.getElementById('backgroundImageStatus');
+ document.getElementById('clearBackgroundImage').addEventListener('click',()=>{backgroundImageBase64='';imageInput.value='';preview.style.backgroundImage='none';imageStatus.textContent='Будет использован однотонный фон.';});
  const screenTitle=document.getElementById('agentScreenTitle');
  const screenDescription=document.getElementById('agentScreenDescription');
  function updateTextPreview(){
@@ -78,7 +79,7 @@
  updateTextPreview();
  function updateDesignPreview(){
   const font=document.getElementById('agentFont').value;
-  preview.style.background=document.getElementById('agentBackground').value;
+  preview.style.backgroundColor=document.getElementById('agentBackground').value;
   preview.style.color=document.getElementById('agentText').value;
   preview.style.fontFamily=font==='serif'?'Georgia,serif':font==='monospace'?'monospace':'system-ui,sans-serif';
   const surface=document.getElementById('agentSurface').value;
