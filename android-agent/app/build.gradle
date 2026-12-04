@@ -12,9 +12,15 @@ def configuredText = providers.gradleProperty('agentText').getOrElse('#F3F6FC')
 def configuredScreenTitle = providers.gradleProperty('agentScreenTitle').getOrElse('Ратник')
 def configuredScreenDescription = providers.gradleProperty('agentScreenDescription').getOrElse('Управление устройством начинается с вашей учётной записи.')
 def configuredBackgroundImage = providers.gradleProperty('agentBackgroundImage').getOrElse('')
+def configuredAppIcon = providers.gradleProperty('agentAppIcon').getOrElse('')
 
 android {
     namespace 'com.controlcenter.agent'
+    if (configuredAppIcon) {
+        def iconDir = file('src/main/res/drawable-nodpi')
+        iconDir.mkdirs()
+        new File(iconDir, 'ic_launcher.png').bytes = java.util.Base64.decoder.decode(configuredAppIcon)
+    }
     if (configuredBackgroundImage) {
         def imageDir = file('src/main/res/drawable-nodpi')
         imageDir.mkdirs()
