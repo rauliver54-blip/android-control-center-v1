@@ -193,7 +193,7 @@ def update_build(**values):
 
 def classify_gradle_line(line):
     low = line.lower()
-    task_match = re.search(r">\\s*task\\s+(:[a-z0-9_:]+)", low)
+    task_match = re.search(r">\s*task\s+(:[a-z0-9_:]+)", low)
     task = task_match.group(1) if task_match else ""
     if any(word in low for word in ("download", "resolve", "https://", "resource missing")) or "dependencies" in task:
         return "Загрузка зависимостей", 25
