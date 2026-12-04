@@ -1,7 +1,7 @@
 import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time, queue, urllib.request, urllib.error, zipfile, hashlib, hmac
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Form, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
@@ -613,6 +613,18 @@ def account_device_detail(device_id: int, request: Request):
     try: item["permissions"] = json.loads(item.get("permissions_json") or "{}")
     except Exception: item["permissions"] = {}
     return templates.TemplateResponse("device.html", {"request": request, "device": item, "notifications": notifications})
+
+@app.get("/devices/account/{device_id}/notifications")
+def account_device_notifications(device_id: int, request: Request):
+    require_admin(request)
+    with auth_conn() as c:
+        device = c.execute("SELECT user_id, device_id FROM user_devices WHERE id=?", (device_id,)).fetchone()
+        if not device:
+            raise HTTPException(404, "Устройство не найдено")
+        rows = c.execute("""SELECT app_name,title,body,posted_at
+            FROM notification_events WHERE user_id=? AND device_id=?
+            ORDER BY id DESC LIMIT 100""", (device["user_id"], device["device_id"])).fetchall()
+    return JSONResponse({"notifications": [dict(row) for row in rows]})
 
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
