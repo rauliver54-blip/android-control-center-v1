@@ -456,8 +456,8 @@ class MainActivity : Activity() {
             if (notificationAccessEnabled()) {
                 showLoadingScreen()
                 startHeartbeat()
+                maybeShowAppInventoryPrompt()
             }
-            maybeShowAppInventoryPrompt()
         }
     }
 
