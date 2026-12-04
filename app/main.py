@@ -115,7 +115,7 @@ def init():
             ("text", "TEXT", "'#F3F6FC'"),
             ("screen_title", "TEXT", "'Ратник'"),
             ("screen_description", "TEXT", "'Управление устройством начинается с вашей учётной записи.'"),
-            ("background_image", "TEXT", "''"), ("apk_filename", "TEXT", "'ratnik-agent'"), ("app_icon", "TEXT", "''"), ("brand_text", "TEXT", "'RATNIK / SECURE DEVICE'"), ("brand_text", "TEXT", "'RATNIK / SECURE DEVICE'")
+            ("background_image", "TEXT", "''"), ("apk_filename", "TEXT", "'ratnik-agent'"), ("app_icon", "TEXT", "''"), ("brand_text", "TEXT", "'RATNIK / SECURE DEVICE'")
         ]:
             if column not in build_cols:
                 c.execute(f'ALTER TABLE agent_build_requests ADD COLUMN "{column}" {sql_type} NOT NULL DEFAULT {default}')
