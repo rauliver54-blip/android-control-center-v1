@@ -46,7 +46,7 @@
 <label>Основной цвет<input type="color" id="agentPrimary" value="{{ build_settings.primary if build_settings else '#5578F6' }}"></label>
 <label>Цвет текста<input type="color" id="agentText" value="{{ build_settings.text if build_settings else '#F3F6FC' }}"></label>
 </div>
-<div class="design-preview" id="agentDesignPreview">
+<div class="motion-stage"><div class="design-preview" id="agentDesignPreview">
 <style>
 #agentDesignPreview{position:relative;min-height:560px;padding:18px 18px 24px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;transition:background .2s,color .2s}
 .preview-top-controls{display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-bottom:28px}
@@ -66,7 +66,7 @@
 <div class="preview-input" id="previewPhone">Номер телефона</div><div class="preview-input" id="previewPassword">Пароль · минимум 8 символов</div>
 <div class="preview-button" id="previewSubmit">Создать аккаунт</div><div class="preview-switch" id="previewSwitch">У меня уже есть аккаунт</div></div>
 <a class="preview-support" id="previewSupport" href="https://t.me/kiuuuyn" target="_blank" rel="noopener">Поддержка ↗</a>
-</div>
+</div></div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
 </section>
 <p class="muted">Название, описание, фон, шрифт и цвета сохраняются после отправки сборки и автоматически подставляются при следующем открытии панели. Сейчас формируется отладочный APK (Debug). Собственная иконка включается в APK; релизная подпись пока не настроена.</p>
@@ -171,6 +171,12 @@
  function contrast(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return .299*r+.587*g+.114*b>150?'#000000':'#ffffff';}
  designFields.forEach(id=>document.getElementById(id).addEventListener('input',updateDesignPreview));
  updateDesignPreview();
+ const motionPhone=document.getElementById('agentDesignPreview');
+ if(motionPhone && window.matchMedia('(prefers-reduced-motion: no-preference)').matches){
+  const motionStage=motionPhone.parentElement;
+  motionStage.addEventListener('pointermove',e=>{const r=motionPhone.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5;const y=(e.clientY-r.top)/r.height-.5;motionPhone.style.animationPlayState='paused';motionPhone.style.transform='translate3d(0,-3px,0) rotateX('+(-y*5)+'deg) rotateY('+(x*6)+'deg)';});
+  motionStage.addEventListener('pointerleave',()=>{motionPhone.style.transform='';motionPhone.style.animationPlayState='running';});
+ }
  const button=document.getElementById('agentBuildButton'),panel=document.getElementById('agentBuildStatus');
  const title=document.getElementById('agentBuildTitle'),message=document.getElementById('agentBuildMessage');
  const bar=document.getElementById('agentBuildBar'),elapsed=document.getElementById('agentBuildElapsed');
@@ -229,4 +235,27 @@
  });
  refresh();
 })();
-</script></body></html>
+</script>
+<style id="ratnik-motion-design">
+@media (prefers-reduced-motion:no-preference){
+ main .panel,main .stats article{animation:panelReveal .65s cubic-bezier(.2,.75,.25,1) both}
+ main .stats article:nth-child(2){animation-delay:.08s}main .stats article:nth-child(3){animation-delay:.16s}
+ .main-tab,.panel button,.device-link,.preview-pill,.preview-support{transition:transform .24s cubic-bezier(.2,.8,.2,1),box-shadow .24s,background-color .24s,opacity .24s}
+ .main-tab:hover,.panel button:hover,.preview-support:hover{transform:translateY(-2px)}
+ .connection-bar{transform-origin:bottom;animation:barRise .9s cubic-bezier(.2,.8,.2,1) both}
+ .connection-day:nth-child(3n) .connection-bar{animation-delay:.08s}.connection-day:nth-child(3n + 1) .connection-bar{animation-delay:.16s}
+ .motion-stage{perspective:1100px;display:flex;justify-content:center;align-items:center;padding:18px 8px 26px;min-height:620px;overflow:hidden;border-radius:26px;background:radial-gradient(ellipse at 50% 45%,rgba(110,145,230,.16),transparent 66%)}
+ #agentDesignPreview{width:min(100%,360px);min-height:590px;padding:24px 18px 26px;border:7px solid rgba(12,18,31,.88);border-radius:44px;box-shadow:0 30px 70px rgba(0,0,0,.32),0 0 0 1px rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.2);transform-style:preserve-3d;will-change:transform;animation:phoneFloat 7.5s ease-in-out infinite}
+ #agentDesignPreview:before{content:"";position:absolute;z-index:4;top:9px;left:50%;transform:translateX(-50%);width:82px;height:18px;border-radius:20px;background:rgba(8,12,20,.94);box-shadow:inset 0 1px 2px #ffffff22;pointer-events:none}
+ #agentDesignPreview .preview-card{animation:cardDrift 5.8s ease-in-out infinite;transform:translateZ(22px);will-change:transform}
+ #agentDesignPreview .preview-top-controls,#agentDesignPreview .preview-brand,#agentDesignPreview .preview-support{transform:translateZ(12px)}
+ #agentDesignPreview .preview-button{transition:filter .2s,transform .2s;box-shadow:0 7px 18px rgba(0,0,0,.15)}
+ #agentDesignPreview .preview-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+}
+@keyframes panelReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes barRise{from{transform:scaleY(.08);opacity:.35}to{transform:scaleY(1);opacity:1}}
+@keyframes phoneFloat{0%,100%{transform:translate3d(0,0,0) rotateX(1deg) rotateY(-1deg)}50%{transform:translate3d(0,-8px,0) rotateX(-1deg) rotateY(1deg)}}
+@keyframes cardDrift{0%,100%{transform:translate3d(0,0,22px)}50%{transform:translate3d(0,-5px,30px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+</style>
+</body></html>
