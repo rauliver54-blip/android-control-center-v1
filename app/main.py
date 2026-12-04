@@ -2,6 +2,7 @@ import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil
 from datetime import datetime, timezone
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -14,6 +15,7 @@ DB = DATA / "control.db"
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "")
 app = FastAPI(title="Android Control Center")
 app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET") or secrets.token_hex(32), https_only=os.getenv("COOKIE_SECURE", "true").lower() == "true", same_site="lax")
+app.mount("/static", StaticFiles(directory=str(BASE / "static")), name="static")
 templates = Jinja2Templates(directory=str(BASE / "templates"))
 
 def conn():
@@ -67,7 +69,8 @@ def logout(request: Request):
 
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    require_admin(request)
+    if not request.session.get("admin"):
+        return RedirectResponse("/login", 303)
     with conn() as c:
         projects = c.execute("SELECT * FROM projects ORDER BY id DESC").fetchall()
         devices = c.execute("SELECT * FROM devices ORDER BY id DESC").fetchall()
