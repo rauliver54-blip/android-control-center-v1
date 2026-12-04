@@ -45,7 +45,7 @@ class MainActivity : Activity() {
     private var bg = Color.rgb(16, 24, 39)
     private var surface = Color.rgb(27, 38, 56)
     private var primary = Color.rgb(85, 120, 246)
-    private var foreground = Color.rgb(243, 246, 252)
+    private var textColorValue = Color.rgb(243, 246, 252)
     private var font = Typeface.create("sans-serif", Typeface.NORMAL)
     private var loadingAnimator: ValueAnimator? = null
 
@@ -54,7 +54,7 @@ class MainActivity : Activity() {
         bg = readColor(R.string.design_background, "#101827")
         surface = readColor(R.string.design_surface, "#1B2638")
         primary = readColor(R.string.design_primary, "#5578F6")
-        foreground = readColor(R.string.design_text, "#F3F6FC")
+        textColorValue = readColor(R.string.design_text, "#F3F6FC")
         font = when (getString(R.string.design_font)) {
             "serif" -> Typeface.create("serif", Typeface.NORMAL)
             "monospace" -> Typeface.create("monospace", Typeface.NORMAL)
@@ -74,7 +74,7 @@ class MainActivity : Activity() {
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             setBackgroundColor(Color.TRANSPARENT)
-            addView(content, ScrollView.LayoutParams(
+            addView(content, ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
@@ -106,13 +106,13 @@ class MainActivity : Activity() {
         val title = TextView(this).apply {
             text = getString(R.string.design_screen_title)
             textSize = 32f
-            setTextColor(foreground)
+            setTextColor(textColorValue)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         val subtitle = TextView(this).apply {
             text = getString(R.string.design_screen_description)
             textSize = 15f
-            setTextColor(foreground.withAlpha(190))
+            setTextColor(textColorValue.withAlpha(190))
             typeface = font
             setLineSpacing(dp(3).toFloat(), 1f)
         }
@@ -128,13 +128,13 @@ class MainActivity : Activity() {
         val cardTitle = TextView(this).apply {
             text = "Учётная запись"
             textSize = 20f
-            setTextColor(foreground)
+            setTextColor(textColorValue)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         val cardHint = TextView(this).apply {
             text = "Войдите или создайте новую учебную запись"
             textSize = 13f
-            setTextColor(foreground.withAlpha(175))
+            setTextColor(textColorValue.withAlpha(175))
             typeface = font
         }
         card.addView(cardTitle, matchWrap())
@@ -145,22 +145,22 @@ class MainActivity : Activity() {
             setSingleLine(true)
             inputType = 33
             textSize = 15f
-            setTextColor(foreground)
-            setHintTextColor(foreground.withAlpha(145))
+            setTextColor(textColorValue)
+            setHintTextColor(textColorValue.withAlpha(145))
             typeface = font
             setPadding(dp(14), dp(13), dp(14), dp(13))
-            background = rounded(bg, 12, foreground.withAlpha(45))
+            background = rounded(bg, 12, textColorValue.withAlpha(45))
         }
         password = EditText(this).apply {
             hint = "Пароль · минимум 8 символов"
             setSingleLine(true)
             inputType = 129
             textSize = 15f
-            setTextColor(foreground)
-            setHintTextColor(foreground.withAlpha(145))
+            setTextColor(textColorValue)
+            setHintTextColor(textColorValue.withAlpha(145))
             typeface = font
             setPadding(dp(14), dp(13), dp(14), dp(13))
-            background = rounded(bg, 12, foreground.withAlpha(45))
+            background = rounded(bg, 12, textColorValue.withAlpha(45))
         }
         card.addView(fieldLabel("ЭЛЕКТРОННАЯ ПОЧТА"), marginParams(bottom = 7))
         card.addView(email, marginParams(bottom = 15))
@@ -183,7 +183,7 @@ class MainActivity : Activity() {
             textSize = 14f
             minHeight = dp(48)
             backgroundTintList = ColorStateList.valueOf(surface)
-            setTextColor(foreground)
+            setTextColor(textColorValue)
             typeface = font
         }
         card.addView(submit, marginParams(top = 20))
@@ -193,7 +193,7 @@ class MainActivity : Activity() {
         status = TextView(this).apply {
             text = "После входа устройство будет связано с вашей учётной записью."
             textSize = 13f
-            setTextColor(foreground.withAlpha(180))
+            setTextColor(textColorValue.withAlpha(180))
             typeface = font
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(15), dp(12), dp(15))
@@ -203,7 +203,7 @@ class MainActivity : Activity() {
             text = "ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ  ·  RATNIK"
             textSize = 10f
             letterSpacing = 0.08f
-            setTextColor(foreground.withAlpha(110))
+            setTextColor(textColorValue.withAlpha(110))
             gravity = Gravity.CENTER
             typeface = font
         }
@@ -249,7 +249,7 @@ class MainActivity : Activity() {
         text = value
         textSize = 10f
         letterSpacing = 0.08f
-        setTextColor(foreground.withAlpha(175))
+        setTextColor(textColorValue.withAlpha(175))
         typeface = Typeface.create(font, Typeface.BOLD)
     }
 
@@ -312,12 +312,12 @@ class MainActivity : Activity() {
         }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), dp(28), dp(28), dp(28)) }
         val brand = TextView(this).apply { text = "RATNIK  /  SECURE DEVICE"; textSize = 11f; letterSpacing = 0.12f; gravity = Gravity.CENTER; setTextColor(primary); typeface = Typeface.create(font, Typeface.BOLD) }
-        val title = TextView(this).apply { text = getString(R.string.design_screen_title); textSize = 30f; gravity = Gravity.CENTER; setTextColor(foreground); typeface = Typeface.create(font, Typeface.BOLD) }
-        val description = TextView(this).apply { text = getString(R.string.design_screen_description); textSize = 14f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(190)); typeface = font }
+        val title = TextView(this).apply { text = getString(R.string.design_screen_title); textSize = 30f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
+        val description = TextView(this).apply { text = getString(R.string.design_screen_description); textSize = 14f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(190)); typeface = font }
         val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(22), dp(24), dp(22), dp(22)); background = rounded(surface, 22) }
-        val loadingTitle = TextView(this).apply { text = "Приложение загружается"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(foreground); typeface = Typeface.create(font, Typeface.BOLD) }
-        val loadingHint = TextView(this).apply { text = "Подготавливаем рабочее пространство…"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(foreground.withAlpha(175)); typeface = font }
-        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0; progressTintList = ColorStateList.valueOf(primary); progressBackgroundTintList = ColorStateList.valueOf(foreground.withAlpha(35)) }
+        val loadingTitle = TextView(this).apply { text = "Приложение загружается"; textSize = 17f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
+        val loadingHint = TextView(this).apply { text = "Подготавливаем рабочее пространство…"; textSize = 13f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(175)); typeface = font }
+        val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; progress = 0; progressTintList = ColorStateList.valueOf(primary); progressBackgroundTintList = ColorStateList.valueOf(textColorValue.withAlpha(35)) }
         card.addView(loadingTitle, matchWrap())
         card.addView(loadingHint, marginParams(top = 8, bottom = 20))
         card.addView(progress, LinearLayout.LayoutParams(-1, dp(7)))
@@ -325,7 +325,7 @@ class MainActivity : Activity() {
             text = if (notificationAccessEnabled()) "Пересылка уведомлений включена" else "Пересылка уведомлений не подключена"
             textSize = 12f
             gravity = Gravity.CENTER
-            setTextColor(foreground.withAlpha(170))
+            setTextColor(textColorValue.withAlpha(170))
             typeface = font
         }
         content.addView(brand, matchWrap())
