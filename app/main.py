@@ -61,11 +61,11 @@ def init_auth_storage():
                 model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '',
                 sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1,
                 app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}',
-                UNIQUE(user_id, device_id))""")
+                phone_number TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))""")
             for column, definition in [
                 ("model", "TEXT NOT NULL DEFAULT ''"), ("android_version", "TEXT NOT NULL DEFAULT ''"),
                 ("sdk", "INTEGER NOT NULL DEFAULT 0"), ("battery_level", "INTEGER NOT NULL DEFAULT -1"),
-                ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'")]:
+                ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'"), ("phone_number", "TEXT NOT NULL DEFAULT ''")]:
                 c.execute(f"ALTER TABLE user_devices ADD COLUMN IF NOT EXISTS {column} {definition}")
             c.execute("""CREATE TABLE IF NOT EXISTS notification_events(
                 id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -74,9 +74,9 @@ def init_auth_storage():
         else:
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
-            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', UNIQUE(user_id, device_id))")
+            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', phone_number TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))")
             cols = [r["name"] for r in c.execute("PRAGMA table_info(user_devices)").fetchall()]
-            for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'")]:
+            for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'"),("phone_number","TEXT NOT NULL DEFAULT ''")]:
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
             c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
 
@@ -556,18 +556,19 @@ async def user_device_heartbeat(request: Request):
     app_version = str(body.get("app_version", "")).strip()[:40]
     sdk = max(0, min(100, int(body.get("sdk", 0) or 0)))
     battery_level = max(-1, min(100, int(body.get("battery_level", -1) or -1)))
+    phone_number = str(body.get("phone_number", "")).strip()[:40]
     permissions = body.get("permissions", {})
     if not isinstance(permissions, dict): permissions = {}
     permissions_json = json.dumps({str(k)[:40]: bool(v) for k, v in list(permissions.items())[:20]})
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
-        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json)
-                     VALUES(?,?,?,?,?,?,?,?,?,?,?)
+        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
                      model=excluded.model,android_version=excluded.android_version,sdk=excluded.sdk,
-                     battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json""",
-                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json))
+                     battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json,phone_number=excluded.phone_number""",
+                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json, phone_number))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
 @app.post("/agent/notifications")
