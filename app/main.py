@@ -91,6 +91,21 @@ def create_project(request: Request, name: str = Form(...), package: str = Form(
     log(f"Создан проект #{pid}: {name}")
     return RedirectResponse("/", 303)
 
+@app.post("/projects/{pid}/update")
+def update_project(pid: int, request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
+    require_admin(request)
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*){1,}", package):
+        raise HTTPException(400, "Некорректный Package ID")
+    values = (name.strip()[:80], package, app_label.strip()[:50], message.strip()[:300])
+    if not all(values):
+        raise HTTPException(400, "Все поля обязательны")
+    with conn() as c:
+        exists = c.execute("SELECT id FROM projects WHERE id=?", (pid,)).fetchone()
+        if not exists:
+            raise HTTPException(404, "Проект не найден")
+        c.execute("UPDATE projects SET name=?, package=?, app_label=?, message=? WHERE id=?", (*values, pid))
+    log(f"Обновлён проект #{pid}: {values[0]}")
+    return RedirectResponse("/", 303)
 @app.post("/projects/{pid}/delete")
 def delete_project(pid: int, request: Request):
     require_admin(request)
