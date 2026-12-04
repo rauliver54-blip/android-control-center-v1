@@ -206,11 +206,32 @@ def github_request(path, method="GET", payload=None, binary=False):
                  "Content-Type": "application/json"}
     )
     try:
+        if binary:
+            # GitHub returns a short-lived signed storage URL (302). Never
+            # forward the GitHub bearer token to the external storage host.
+            class NoRedirect(urllib.request.HTTPRedirectHandler):
+                def redirect_request(self, req, fp, code, msg, headers, newurl):
+                    return None
+            opener = urllib.request.build_opener(NoRedirect)
+            try:
+                response = opener.open(req, timeout=30)
+            except urllib.error.HTTPError as redirect:
+                if redirect.code not in (301, 302, 303, 307, 308):
+                    raise
+                download_url = redirect.headers.get("Location")
+                if not download_url:
+                    raise RuntimeError("GitHub не вернул ссылку на архив APK")
+                response = urllib.request.urlopen(
+                    urllib.request.Request(download_url, headers={"Accept": "application/octet-stream"}),
+                    timeout=60
+                )
+            with response:
+                return response.read()
         with urllib.request.urlopen(req, timeout=30) as response:
             body = response.read()
             if not body:
                 return None
-            return body if binary else json.loads(body.decode("utf-8"))
+            return json.loads(body.decode("utf-8"))
     except urllib.error.HTTPError as exc:
         detail = exc.read().decode("utf-8", "replace")[:1200]
         raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
