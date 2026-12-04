@@ -1,5 +1,5 @@
 name: Build Android Agent APK
-run-name: Agent APK #${{ inputs.request_id }}
+run-name: Agent APK ${{ inputs.request_id }}
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +24,8 @@ jobs:
           java-version: '17'
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
       - name: Verify Android project
         run: |
           test -f android-agent/settings.gradle
