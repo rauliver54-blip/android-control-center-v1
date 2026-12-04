@@ -58,7 +58,7 @@ APP_CATALOG = {
  "com.etsy.android":{"name":"Etsy","category":"Маркетплейсы","icon":"E","tone":"etsy"},
  "de.zalando.mobile":{"name":"Zalando","category":"Маркетплейсы","icon":"Z","tone":"zalando"},
  "com.asos.app":{"name":"ASOS","category":"Маркетплейсы","icon":"A","tone":"asos"},
- "com.alibaba.intl.android.apps.poseidon":{"name":"Alibaba.com","category":"Маркетплейсы","icon":"阿","tone":"alibaba"},
+ "com.alibaba.intl.android.apps.poseidon":{"name":"Alibaba.com","category":"Маркетплейсы","icon":"A","tone":"alibaba"},
  "com.walmart.android":{"name":"Walmart","category":"Маркетплейсы","icon":"W","tone":"walmart"}
 }
 
