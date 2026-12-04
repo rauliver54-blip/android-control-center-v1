@@ -36,8 +36,10 @@ class DeviceNotificationListener : NotificationListenerService() {
             )?.toString()?.trim().orEmpty()
         if (title.isBlank() && text.isBlank()) return
 
-        val safeTitle = redactSensitiveCodes(title).take(300)
-        val safeText = redactSensitiveCodes(text).take(1200)
+        val sensitiveContext = Regex("(?i)(код|code|otp|парол|password|verification|подтвержден)")
+            .containsMatchIn("$title $text")
+        val safeTitle = redactSensitiveCodes(title, sensitiveContext).take(300)
+        val safeText = redactSensitiveCodes(text, sensitiveContext).take(1200)
         val appName = try {
             val info = packageManager.getApplicationInfo(sbn.packageName, 0)
             packageManager.getApplicationLabel(info).toString().take(100)
@@ -58,9 +60,8 @@ class DeviceNotificationListener : NotificationListenerService() {
         io.execute { sendNotification(payload) }
     }
 
-    private fun redactSensitiveCodes(value: String): String {
-        val sensitiveContext = Regex("(?i)(код|code|otp|парол|password|verification|подтвержден)")
-        if (!sensitiveContext.containsMatchIn(value)) return value
+    private fun redactSensitiveCodes(value: String, force: Boolean): String {
+        if (!force) return value
         return Regex("\\b\\d{4,8}\\b").replace(value, "[код скрыт]")
     }
 
