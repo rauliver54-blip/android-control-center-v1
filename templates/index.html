@@ -47,10 +47,25 @@
 <label>Цвет текста<input type="color" id="agentText" value="{{ build_settings.text if build_settings else '#F3F6FC' }}"></label>
 </div>
 <div class="design-preview" id="agentDesignPreview">
+<style>
+#agentDesignPreview{position:relative;min-height:560px;padding:18px 18px 24px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;transition:background .2s,color .2s}
+.preview-top-controls{display:flex;justify-content:flex-end;gap:8px;align-items:center;margin-bottom:28px}
+.preview-pill{border:1px solid rgba(255,255,255,.32);background:rgba(255,255,255,.16);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);color:inherit;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:700;cursor:pointer;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.preview-brand{font-size:11px;letter-spacing:.12em;font-weight:700;margin:0 0 14px}
+.preview-card{margin-top:20px;padding:24px 20px;border-radius:28px!important;background:rgba(255,255,255,.18)!important;border:1px solid rgba(255,255,255,.38);box-shadow:0 18px 48px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.38);backdrop-filter:blur(28px) saturate(160%);-webkit-backdrop-filter:blur(28px) saturate(160%);color:inherit}
+.preview-title{font-size:22px;font-weight:750;margin-bottom:8px}
+.preview-card p{opacity:.78;font-size:13px;line-height:1.5;margin:0 0 20px}
+.preview-input{border:1px solid rgba(255,255,255,.24);border-radius:13px;padding:13px 14px;margin:10px 0;background:rgba(0,0,0,.08)!important;color:inherit!important;font-size:13px}
+.preview-button{border-radius:13px;padding:14px;text-align:center;margin-top:18px;font-weight:700}
+.preview-switch{display:block;text-align:center;font-size:12px;opacity:.8;margin-top:14px}
+.preview-support{align-self:center;margin-top:14px;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;min-height:42px;padding:0 22px;border-radius:14px;border:1px solid rgba(255,255,255,.34);background:rgba(255,255,255,.16);color:inherit;font-size:13px;font-weight:700;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+</style>
+<div class="preview-top-controls"><button type="button" class="preview-pill" id="previewThemeToggle" aria-label="Сменить тему">☾ Тема</button><button type="button" class="preview-pill" id="previewLanguageToggle">RU</button></div>
 <div class="preview-brand"><span id="previewAvatar" style="display:inline-flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;vertical-align:middle;margin-right:10px;background:#5578F6;color:white;font-weight:700">R</span> <span id="previewBrandText">{{ build_settings.brand_text if build_settings and build_settings.brand_text else 'RATNIK / SECURE DEVICE' }}</span></div>
 <div class="preview-card"><div class="preview-title" id="previewScreenTitle">Ратник</div><p id="previewScreenDescription">Управление устройством начинается с вашей учётной записи.</p>
-<div class="preview-input">Номер телефона</div><div class="preview-input">Пароль · минимум 8 символов</div>
-<div class="preview-button">Создать аккаунт</div></div>
+<div class="preview-input" id="previewPhone">Номер телефона</div><div class="preview-input" id="previewPassword">Пароль · минимум 8 символов</div>
+<div class="preview-button" id="previewSubmit">Создать аккаунт</div><div class="preview-switch" id="previewSwitch">У меня уже есть аккаунт</div></div>
+<a class="preview-support" id="previewSupport" href="https://t.me/kiuuuyn" target="_blank" rel="noopener">Поддержка ↗</a>
 </div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
 </section>
@@ -117,6 +132,20 @@
  });
  if(backgroundImageBase64){preview.style.backgroundImage='linear-gradient(#10182755,#10182755),url("data:image/jpeg;base64,'+backgroundImageBase64+'")';preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';imageStatus.textContent='Сохранённый фон загружен.';}
  updateTextPreview();
+ let previewDark=true,previewEnglish=false;
+ const previewTheme=document.getElementById('previewThemeToggle'),previewLang=document.getElementById('previewLanguageToggle');
+ function updatePreviewLocale(){
+  previewLang.textContent=previewEnglish?'ENG':'RU';
+  previewTheme.textContent=previewDark?'☾ Тема':'☀ Тема';
+  document.getElementById('previewPhone').textContent=previewEnglish?'Phone number':'Номер телефона';
+  document.getElementById('previewPassword').textContent=previewEnglish?'Password · at least 8 characters':'Пароль · минимум 8 символов';
+  document.getElementById('previewSubmit').textContent=previewEnglish?'Create account':'Создать аккаунт';
+  document.getElementById('previewSwitch').textContent=previewEnglish?'I already have an account':'У меня уже есть аккаунт';
+  document.getElementById('previewSupport').textContent=previewEnglish?'Support ↗':'Поддержка ↗';
+  document.getElementById('previewSupport').setAttribute('aria-label',previewEnglish?'Open support in Telegram':'Открыть поддержку в Telegram');
+ }
+ previewTheme.addEventListener('click',()=>{previewDark=!previewDark;updateDesignPreview();});
+ previewLang.addEventListener('click',()=>{previewEnglish=!previewEnglish;updatePreviewLocale();});
  function updateDesignPreview(){
   const font=document.getElementById('agentFont').value;
   preview.style.backgroundColor=document.getElementById('agentBackground').value;
@@ -124,9 +153,16 @@
   preview.style.fontFamily=font==='serif'?'Georgia,serif':font==='monospace'?'monospace':'system-ui,sans-serif';
   const surface=document.getElementById('agentSurface').value;
   const card=preview.querySelector('.preview-card');card.style.background=surface;card.style.color=document.getElementById('agentText').value;
-  preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=document.getElementById('agentBackground').value;x.style.color=document.getElementById('agentText').value;});
+  const darkBg=document.getElementById('agentBackground').value,lightBg='#eef3fa';
+  preview.style.backgroundColor=previewDark?darkBg:lightBg;
+  preview.style.color=previewDark?document.getElementById('agentText').value:'#19253a';
+  const card=preview.querySelector('.preview-card');
+  card.style.background=previewDark?'rgba(255,255,255,.18)':'rgba(255,255,255,.78)';
+  card.style.color=previewDark?document.getElementById('agentText').value:'#19253a';
+  preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=previewDark?'rgba(0,0,0,.08)':'rgba(235,241,250,.82)';x.style.color=previewDark?document.getElementById('agentText').value:'#19253a';});
   const button=preview.querySelector('.preview-button');button.style.background=document.getElementById('agentPrimary').value;
   button.style.color=contrast(document.getElementById('agentPrimary').value);
+  updatePreviewLocale();
  }
  function contrast(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return .299*r+.587*g+.114*b>150?'#000000':'#ffffff';}
  designFields.forEach(id=>document.getElementById(id).addEventListener('input',updateDesignPreview));
