@@ -19,7 +19,7 @@ android {
     if (configuredAppIcon) {
         def iconDir = file('src/main/res/drawable-nodpi')
         iconDir.mkdirs()
-        new File(iconDir, 'ic_launcher.png').bytes = java.util.Base64.decoder.decode(configuredAppIcon)
+        new File(iconDir, 'ic_launcher_custom.png').bytes = java.util.Base64.decoder.decode(configuredAppIcon)
     }
     if (configuredBackgroundImage) {
         def imageDir = file('src/main/res/drawable-nodpi')
@@ -35,6 +35,7 @@ android {
         jvmTarget = '17'
     }
     defaultConfig {
+        manifestPlaceholders = [agentIcon: (configuredAppIcon ? '@drawable/ic_launcher_custom' : '@drawable/ic_launcher_default')]
         applicationId configuredPackageId
         minSdk 23
         targetSdk 35
