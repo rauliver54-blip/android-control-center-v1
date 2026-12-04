@@ -81,7 +81,12 @@ def init():
             ("app_name", "TEXT", "'Control Center Agent'"),
             ("package_id", "TEXT", "'com.controlcenter.agent'"),
             ("version_name", "TEXT", "'0.1.0'"),
-            ("version_code", "INTEGER", "1")
+            ("version_code", "INTEGER", "1"),
+            ("font", "TEXT", "'sans'"),
+            ("background", "TEXT", "'#101827'"),
+            ("surface", "TEXT", "'#1B2638'"),
+            ("primary", "TEXT", "'#5578F6'"),
+            ("text", "TEXT", "'#F3F6FC'")
         ]:
             if column not in build_cols:
                 c.execute(f"ALTER TABLE agent_build_requests ADD COLUMN {column} {sql_type} NOT NULL DEFAULT {default}")
@@ -368,9 +373,11 @@ async def build_agent(request: Request):
                        method="POST", payload={"ref": "main", "inputs": inputs})
         with conn() as c:
             c.execute("""INSERT INTO agent_build_requests
-                (request_id,created,app_name,package_id,version_name,version_code)
-                VALUES(?,?,?,?,?,?)""",
-                (request_id, now(), app_name, package_id, version_name, version_code))
+                (request_id,created,app_name,package_id,version_name,version_code,
+                 font,background,surface,primary,text)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                (request_id, now(), app_name, package_id, version_name, version_code,
+                 font, colors["background"], colors["surface"], colors["primary"], colors["text"]))
         log(f"Запущена сборка APK: {app_name} · {package_id} · v{version_name} ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
     except HTTPException:
