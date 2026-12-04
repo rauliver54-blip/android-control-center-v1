@@ -1,6 +1,7 @@
 package com.controlcenter.agent
 
 import android.app.Activity
+import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup
 import android.widget.Button
@@ -32,8 +33,9 @@ class MainActivity : Activity() {
         button.setOnClickListener {
             val base = server.text.toString().trim().trimEnd('/')
             val pairing = code.text.toString().trim()
-            if (!base.startsWith("https://") || pairing.isBlank()) {
-                Toast.makeText(this, "Укажите HTTPS-адрес и код привязки", Toast.LENGTH_LONG).show(); return@setOnClickListener
+            val parsed = Uri.parse(base)
+            if (parsed.scheme != "https" || parsed.host != "android-control-center-v1.onrender.com" || parsed.port != -1 || pairing.isBlank()) {
+                Toast.makeText(this, "Укажите официальный HTTPS-адрес панели и код привязки", Toast.LENGTH_LONG).show(); return@setOnClickListener
             }
             prefs.edit().putString("server", base).putString("code", pairing).apply()
             val immediate = OneTimeWorkRequestBuilder<HeartbeatWorker>().build()
