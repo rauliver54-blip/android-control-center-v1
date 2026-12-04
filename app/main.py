@@ -174,145 +174,149 @@ def build(pid: int, request: Request):
     log(f"Собран debug APK проекта #{pid}")
     return FileResponse(apk, filename=f"{row['package'].replace('.', '-')}-debug.apk", media_type="application/vnd.android.package-archive")
 
-AGENT_BUILD = {
-    "state": "idle", "message": "Сборка ещё не запускалась", "error": "",
-    "started": None, "stage": "Ожидание", "progress": 0,
-    "last_activity": None, "log_tail": [], "current_task": "Ожидание вывода Gradle"
-}
-AGENT_BUILD_LOCK = threading.Lock()
-AGENT_APK = BASE / "android-agent/app/build/outputs/apk/debug/app-debug.apk"
-BUILD_STAGES = [
-    "Подготовка проекта", "Проверка Gradle и Android SDK",
-    "Загрузка зависимостей", "Компиляция исходного кода",
-    "Формирование APK", "Проверка APK", "Готово"
-]
+GITHUB_OWNER = os.getenv("GITHUB_OWNER", "rauliver54-blip")
+GITHUB_REPO = os.getenv("GITHUB_REPO", "android-control-center-v1")
+GITHUB_WORKFLOW = "build-agent-apk.yml"
+GITHUB_API = "https://api.github.com"
+AGENT_BUILD = {"state": "idle", "message": "Сборка ещё не запускалась", "error": "",
+               "started": None, "stage": "Ожидание", "progress": 0,
+               "current_task": "Ожидание запуска GitHub Actions", "log_tail": []}
 
-def update_build(**values):
-    with AGENT_BUILD_LOCK:
-        AGENT_BUILD.update(values)
-
-def classify_gradle_line(line):
-    low = line.lower()
-    task_match = re.search(r">\s*task\s+(:[a-z0-9_:]+)", low)
-    task = task_match.group(1) if task_match else ""
-    if any(word in low for word in ("download", "resolve", "https://", "resource missing")) or "dependencies" in task:
-        return "Загрузка зависимостей", 25
-    if any(word in task for word in ("check", "lint", "validate")) or "starting a gradle daemon" in low or "initializ" in low:
-        return "Проверка Gradle и Android SDK", 15
-    if any(word in task for word in ("compile", "kotlin", "javac")) or any(word in low for word in ("compile", "kotlin", "javac")):
-        return "Компиляция исходного кода", 55
-    if any(word in task for word in ("merge", "package", "assemble", "dex", "process", "bundle", "compress", "optimize")):
-        return "Формирование APK", 78
-    if "build successful" in low:
-        return "Проверка APK", 92
-    if "daemon" in low:
-        return "Проверка Gradle и Android SDK", 12
-    return None
-
-def run_agent_build():
-    started = time.time()
-    update_build(state="running", message="Подготовка Android-проекта…", error="",
-                 started=started, stage="Подготовка проекта", progress=5,
-                 last_activity=started, log_tail=[], current_task="Подготовка исходников Android-агента")
+def github_request(path, method="GET", payload=None, binary=False):
+    token = os.getenv("GITHUB_TOKEN", "").strip()
+    if not token:
+        raise RuntimeError("Не настроен GITHUB_TOKEN в Render Environment")
+    data = json.dumps(payload).encode() if payload is not None else None
+    req = urllib.request.Request(
+        GITHUB_API + path, data=data, method=method,
+        headers={"Authorization": f"Bearer {token}",
+                 "Accept": "application/vnd.github+json",
+                 "X-GitHub-Api-Version": "2022-11-28",
+                 "Content-Type": "application/json"}
+    )
     try:
-        folder = BASE / "android-agent"
-        AGENT_APK.parent.mkdir(parents=True, exist_ok=True)
-        if AGENT_APK.exists():
-            AGENT_APK.unlink()
-        update_build(stage="Проверка Gradle и Android SDK", progress=12,
-                     message="Проверка инструментов и запуск Gradle…", last_activity=time.time())
-        proc = subprocess.Popen(
-            ["gradle", "--no-daemon", "--console=plain", "assembleDebug"],
-            cwd=folder, text=True, stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT, bufsize=1
-        )
-        lines = queue.Queue()
-        def read_output():
-            try:
-                for line in proc.stdout:
-                    lines.put(line.rstrip())
-            finally:
-                lines.put(None)
-        threading.Thread(target=read_output, daemon=True).start()
-        output_ended = False
-        while proc.poll() is None or not output_ended:
-            if time.time() - started > 900:
-                proc.kill()
-                proc.wait()
-                raise subprocess.TimeoutExpired("gradle assembleDebug", 900)
-            try:
-                line = lines.get(timeout=1)
-            except queue.Empty:
-                continue
-            if line is None:
-                output_ended = True
-                continue
-            if not line.strip():
-                continue
-            detected = classify_gradle_line(line)
-            with AGENT_BUILD_LOCK:
-                tail = AGENT_BUILD.get("log_tail", [])
-                tail = (tail + [line[:400]])[-10:]
-                AGENT_BUILD["log_tail"] = tail
-                AGENT_BUILD["last_activity"] = time.time()
-                AGENT_BUILD["current_task"] = line[:240]
-                if detected:
-                    AGENT_BUILD["stage"], AGENT_BUILD["progress"] = detected
-                    AGENT_BUILD["message"] = detected
-        return_code = proc.wait()
-        if return_code:
-            with AGENT_BUILD_LOCK:
-                detail = "\\n".join(AGENT_BUILD.get("log_tail", []))
-                AGENT_BUILD.update(state="error", message="Gradle завершился с ошибкой",
-                                   stage="Ошибка сборки", error=detail or "Gradle вернул код ошибки.")
-            log("Ошибка сборки Android-агента")
-            return
-        update_build(stage="Проверка APK", progress=92, message="Gradle завершил сборку. Проверяем APK…")
-        if not AGENT_APK.exists() or AGENT_APK.stat().st_size == 0:
-            update_build(state="error", message="APK не найден или пуст", stage="Ошибка проверки",
-                         error="Gradle завершился успешно, но app-debug.apk отсутствует или имеет нулевой размер.")
-            return
-        size = AGENT_APK.stat().st_size
-        update_build(state="done", message=f"APK готов ({size // 1024} КБ)",
-                     stage="Готово", progress=100, error="", last_activity=time.time())
-        log("Собран APK Android-агента")
-    except subprocess.TimeoutExpired:
-        update_build(state="error", message="Превышен лимит времени сборки",
-                     stage="Тайм-аут", error="Сборка превысила лимит 15 минут.")
-        log("Тайм-аут сборки Android-агента")
+        with urllib.request.urlopen(req, timeout=30) as response:
+            body = response.read()
+            if not body:
+                return None
+            return body if binary else json.loads(body.decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace")[:1200]
+        raise RuntimeError(f"GitHub API HTTP {exc.code}: {detail}") from exc
     except Exception as exc:
-        update_build(state="error", message="Не удалось выполнить сборку",
-                     stage="Ошибка", error=str(exc)[-3500:])
-        log("Не удалось выполнить сборку Android-агента")
+        raise RuntimeError(f"GitHub API недоступен: {exc}") from exc
+
+def latest_agent_run():
+    path = f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/runs?per_page=5"
+    data = github_request(path)
+    runs = data.get("workflow_runs", [])
+    return runs[0] if runs else None
+
+def build_progress(run):
+    status = run.get("status", "queued")
+    conclusion = run.get("conclusion")
+    if status == "queued":
+        return "queued", "Задача ожидает свободного runner", "В очереди", 3, []
+    if status == "in_progress":
+        jobs_data = github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/runs/{run['id']}/jobs?per_page=20")
+        jobs = jobs_data.get("jobs", [])
+        steps = jobs[0].get("steps", []) if jobs else []
+        names = [s.get("name", "") for s in steps]
+        active = next((s for s in steps if s.get("status") == "in_progress"), None)
+        completed = sum(1 for s in steps if s.get("status") == "completed")
+        total = max(len(steps), 5)
+        current = active.get("name") if active else (names[-1] if names else "Подготовка runner")
+        stage_map = {
+            "Checkout source": ("Получение исходного кода", 10),
+            "Set up Java 17": ("Настройка Java 17", 25),
+            "Set up Gradle": ("Подготовка Gradle", 40),
+            "Verify Android project": ("Проверка Android-проекта", 55),
+            "Compile Android agent": ("Компиляция Android-агента", 75),
+            "Verify APK": ("Проверка APK", 92),
+            "Upload APK artifact": ("Загрузка APK-артефакта", 97)
+        }
+        stage, pct = stage_map.get(current, ("Выполнение GitHub Actions", min(85, 10 + completed * 15)))
+        logs = [f"{s.get('name')}: {s.get('status')}"+(f" ({s.get('conclusion')})" if s.get("conclusion") else "") for s in steps]
+        return "running", stage, current or "GitHub Actions выполняет задачу", pct, logs[-10:]
+    if conclusion == "success":
+        return "done", "Готово", "APK собран и загружен в GitHub Actions", 100, ["Сборка завершена успешно", "Артефакт APK опубликован"]
+    if conclusion == "cancelled":
+        return "error", "Отменено", "Сборка отменена", 0, []
+    return "error", "Ошибка сборки", f"GitHub Actions завершился: {conclusion or status}", 0, []
 
 @app.post("/agent/build")
 def build_agent(request: Request):
     require_admin(request)
-    with AGENT_BUILD_LOCK:
-        if AGENT_BUILD["state"] == "running":
-            return {"state": "running", "message": AGENT_BUILD["message"]}
-        AGENT_BUILD.update(state="queued", message="Задача сборки поставлена в очередь", error="", started=time.time())
-    threading.Thread(target=run_agent_build, daemon=True).start()
-    return {"state": "queued", "message": "Задача сборки поставлена в очередь"}
+    try:
+        latest = latest_agent_run()
+        if latest and latest.get("status") in ("queued", "in_progress"):
+            state, stage, task, progress, logs = build_progress(latest)
+            return {"state": state, "message": "Сборка уже выполняется", "run_id": latest["id"]}
+        request_id = secrets.token_hex(6)
+        github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
+                       method="POST", payload={"ref": "main", "inputs": {"request_id": request_id}})
+        log(f"Запущена сборка Android-агента через GitHub Actions ({request_id})")
+        return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
+    except Exception as exc:
+        raise HTTPException(503, str(exc))
 
 @app.get("/agent/build/status")
 def agent_build_status(request: Request):
     require_admin(request)
-    with AGENT_BUILD_LOCK:
-        data = dict(AGENT_BUILD)
-    data["elapsed"] = int(time.time() - data["started"]) if data["started"] else 0
-    data["idle_seconds"] = int(time.time() - data["last_activity"]) if data.get("last_activity") else 0
-    data.pop("started", None)
-    data.pop("last_activity", None)
-    return data
+    if not os.getenv("GITHUB_TOKEN", "").strip():
+        return {"state": "setup_required", "message": "Требуется настроить GITHUB_TOKEN в Render",
+                "error": "Создайте GitHub token с доступом Actions: write и Contents: read для репозитория, затем добавьте его в Render Environment."}
+    try:
+        run = latest_agent_run()
+        if not run:
+            return {"state": "idle", "message": "Сборка ещё не запускалась", "stage": "Ожидание",
+                    "progress": 0, "current_task": "Ожидание запуска GitHub Actions", "log_tail": []}
+        state, stage, task, progress, logs = build_progress(run)
+        created = datetime.fromisoformat(run["created_at"].replace("Z", "+00:00"))
+        elapsed = max(0, int((datetime.now(timezone.utc) - created).total_seconds()))
+        artifacts = []
+        if state == "done":
+            result = github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/runs/{run['id']}/artifacts")
+            artifacts = result.get("artifacts", [])
+            if not any(a.get("name") == "control-center-agent-apk" and not a.get("expired") for a in artifacts):
+                state, stage, task, progress = "error", "Ошибка артефакта", "APK-артефакт не найден или истёк срок хранения", 0
+        return {"state": state, "message": stage, "stage": stage, "progress": progress,
+                "current_task": task, "log_tail": logs, "elapsed": elapsed,
+                "idle_seconds": 0, "run_id": run.get("id"),
+                "run_url": run.get("html_url"), "artifacts_available": bool(artifacts)}
+    except Exception as exc:
+        return {"state": "error", "message": "Не удалось получить статус GitHub Actions",
+                "stage": "Ошибка связи", "progress": 0, "current_task": str(exc)[:240],
+                "error": str(exc)[:1500], "log_tail": []}
 
 @app.get("/agent/build/download")
 def download_agent(request: Request):
     require_admin(request)
-    with AGENT_BUILD_LOCK:
-        if AGENT_BUILD["state"] != "done" or not AGENT_APK.exists():
+    try:
+        run = latest_agent_run()
+        if not run or run.get("status") != "completed" or run.get("conclusion") != "success":
             raise HTTPException(409, "APK ещё не готов")
-    return FileResponse(AGENT_APK, filename="control-center-agent-debug.apk", media_type="application/vnd.android.package-archive")
+        data = github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/runs/{run['id']}/artifacts")
+        artifact = next((a for a in data.get("artifacts", [])
+                         if a.get("name") == "control-center-agent-apk" and not a.get("expired")), None)
+        if not artifact:
+            raise HTTPException(404, "APK-артефакт не найден или истёк срок хранения")
+        archive = github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/artifacts/{artifact['id']}/zip", binary=True)
+        zip_path = BUILDS / f"agent-{run['id']}.zip"
+        zip_path.write_bytes(archive)
+        with zipfile.ZipFile(zip_path) as zf:
+            member = next((n for n in zf.namelist() if n.endswith(".apk") and not n.startswith("/") and ".." not in pathlib.PurePosixPath(n).parts), None)
+            if not member:
+                raise HTTPException(500, "В артефакте отсутствует APK")
+            apk_path = BUILDS / f"control-center-agent-{run['id']}.apk"
+            apk_path.write_bytes(zf.read(member))
+        return FileResponse(apk_path, filename="control-center-agent-debug.apk",
+                            media_type="application/vnd.android.package-archive")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, f"Не удалось получить APK: {str(exc)[:1000]}")
+
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
     with conn() as c:
