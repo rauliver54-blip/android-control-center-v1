@@ -22,3 +22,6 @@ button:disabled{opacity:.6;cursor:wait}
 .build-log pre{max-height:220px}
 
 .build-task{font-size:12px;color:#c5d0df;overflow-wrap:anywhere;background:#0b1428;border-radius:7px;padding:8px}
+
+.build-config-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:520px){.build-config-grid{grid-template-columns:1fr}}
