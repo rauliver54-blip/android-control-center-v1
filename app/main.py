@@ -557,7 +557,7 @@ async def user_login(request: Request):
     password = str(body.get("password", ""))
     supplied_phone = str(body.get("phone_number", body.get("phone", ""))).strip()
     with auth_conn() as c:
-        if supplied_phone.startswith("+") or supplied_phone.replace(" ", "").isdigit():
+        if "@" not in supplied_phone:
             phone = _normalize_phone(supplied_phone)
             user = c.execute("SELECT id,email,phone_number,password_salt,password_hash FROM users WHERE phone_number=?",
                              (phone,)).fetchone()
