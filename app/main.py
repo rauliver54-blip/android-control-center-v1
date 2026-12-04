@@ -25,6 +25,45 @@ def conn():
 
 def now():
     return datetime.now(timezone.utc).isoformat()
+ 
+def auth_conn():
+    database_url = os.getenv("DATABASE_URL", "").strip()
+    if database_url:
+        import psycopg
+        from psycopg.rows import dict_row
+        class PgConnection:
+            def __enter__(self):
+                self.db = psycopg.connect(database_url, row_factory=dict_row)
+                return self
+            def __exit__(self, exc_type, exc, tb):
+                if exc_type:
+                    self.db.rollback()
+                else:
+                    self.db.commit()
+                self.db.close()
+            def execute(self, sql, params=()):
+                return self.db.execute(sql.replace("?", "%s"), params)
+        return PgConnection()
+    return conn()
+
+def init_auth_storage():
+    with auth_conn() as c:
+        if os.getenv("DATABASE_URL"):
+            c.execute("""CREATE TABLE IF NOT EXISTS users(
+                id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE,
+                password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)""")
+            c.execute("""CREATE TABLE IF NOT EXISTS user_tokens(
+                token_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                expires TEXT NOT NULL, created TEXT NOT NULL)""")
+            c.execute("""CREATE TABLE IF NOT EXISTS user_devices(
+                id BIGSERIAL PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL,
+                UNIQUE(user_id, device_id))""")
+        else:
+            c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, UNIQUE(user_id, device_id))")
+
 
 def init():
     with conn() as c:
@@ -33,9 +72,6 @@ def init():
         CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, message TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS agent_build_requests(id INTEGER PRIMARY KEY, request_id TEXT NOT NULL, created TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL);
-        CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, UNIQUE(user_id, device_id));
         """)
         cols = [r["name"] for r in c.execute("PRAGMA table_info(devices)").fetchall()]
         if "last_seen" not in cols:
@@ -59,6 +95,7 @@ def require_admin(request):
         raise HTTPException(401, "Требуется вход администратора")
 
 init()
+init_auth_storage()
 
 @app.get("/health")
 def health():
@@ -397,7 +434,7 @@ def _issue_user_token(user_id: int):
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     from datetime import timedelta
     expires = (datetime.now(timezone.utc) + timedelta(days=30)).isoformat()
-    with conn() as c:
+    with auth_conn() as c:
         c.execute("INSERT INTO user_tokens(token_hash,user_id,expires,created) VALUES(?,?,?,?)",
                   (token_hash, user_id, expires, now()))
     return token, expires
@@ -407,7 +444,7 @@ def _authenticated_user(request: Request):
     if not header.startswith("Bearer "):
         raise HTTPException(401, "Требуется вход в аккаунт")
     token_hash = hashlib.sha256(header[7:].strip().encode()).hexdigest()
-    with conn() as c:
+    with auth_conn() as c:
         row = c.execute("SELECT u.id,u.email,t.expires FROM user_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?",
                         (token_hash,)).fetchone()
     if not row or row["expires"] <= now():
@@ -425,13 +462,13 @@ async def user_register(request: Request):
         if len(password) < 8 or len(password) > 128:
             raise HTTPException(400, "Пароль должен содержать от 8 до 128 символов")
         salt = secrets.token_bytes(16)
-        with conn() as c:
-            cur = c.execute("INSERT INTO users(email,password_salt,password_hash,created) VALUES(?,?,?,?)",
+        with auth_conn() as c:
+            cur = c.execute("INSERT INTO users(email,password_salt,password_hash,created) VALUES(?,?,?,?) RETURNING id",
                             (email, salt.hex(), _password_hash(password, salt), now()))
-            user_id = cur.lastrowid
+            user_id = cur.fetchone()["id"]
         token, expires = _issue_user_token(user_id)
         return {"token": token, "expires_at": expires, "email": email}
-    except sqlite3.IntegrityError:
+    except Exception as exc:\n        if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():\n            raise HTTPException(409, "Аккаунт с таким email уже существует")\n        raise
         raise HTTPException(409, "Аккаунт с таким email уже существует")
     except HTTPException:
         raise
@@ -443,7 +480,7 @@ async def user_login(request: Request):
     body = await request.json()
     email = str(body.get("email", "")).strip().lower()
     password = str(body.get("password", ""))
-    with conn() as c:
+    with auth_conn() as c:
         user = c.execute("SELECT id,email,password_salt,password_hash FROM users WHERE email=? COLLATE NOCASE",
                          (email,)).fetchone()
     if not user or not hmac.compare_digest(_password_hash(password, bytes.fromhex(user["password_salt"])), user["password_hash"]):
@@ -464,7 +501,7 @@ async def user_device_heartbeat(request: Request):
     name = str(body.get("name", "Android device")).strip()[:80] or "Android device"
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
-    with conn() as c:
+    with auth_conn() as c:
         c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen) VALUES(?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen""",
                   (user["id"], device_id, name, now(), now()))
