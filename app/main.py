@@ -416,7 +416,7 @@ async def build_agent(request: Request):
         request_id = secrets.token_hex(6)
         inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
                   "version_name": version_name, "version_code": str(version_code),
-                  "screen_title": screen_title, "screen_description": screen_description,
+                  "screen_title": screen_title, "brand_text": brand_text, "screen_description": screen_description,
                   "background_image": background_image, "app_icon": app_icon, "apk_filename": apk_filename,
                   "font": font, "background": colors["background"], "surface": colors["surface"],
                   "primary": colors["primary"], "text": colors["text"]}
