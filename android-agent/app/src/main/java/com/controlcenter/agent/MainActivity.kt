@@ -142,9 +142,9 @@ class MainActivity : Activity() {
         card.addView(cardHint, marginParams(top = 5, bottom = 20))
 
         email = EditText(this).apply {
-            hint = "Email"
+            hint = "Номер телефона (+79991234567)"
             setSingleLine(true)
-            inputType = 33
+            inputType = 3
             textSize = 15f
             setTextColor(textColorValue)
             setHintTextColor(textColorValue.withAlpha(145))
@@ -163,7 +163,7 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(13), dp(14), dp(13))
             background = rounded(bg, 12, textColorValue.withAlpha(45))
         }
-        card.addView(fieldLabel("ЭЛЕКТРОННАЯ ПОЧТА"), marginParams(bottom = 7))
+        card.addView(fieldLabel("НОМЕР ТЕЛЕФОНА"), marginParams(bottom = 7))
         card.addView(email, marginParams(bottom = 15))
         card.addView(fieldLabel("ПАРОЛЬ"), marginParams(bottom = 7))
         card.addView(password, matchWrap())
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
             submit.text = if (registering) "Создать аккаунт" else "Войти"
             switch.text = if (registering) "У меня уже есть аккаунт" else "Создать новый аккаунт"
             cardTitle.text = if (registering) "Создание аккаунта" else "Вход в аккаунт"
-            cardHint.text = if (registering) "Укажите email и придумайте пароль" else "Введите данные существующей учётной записи"
+            cardHint.text = if (registering) "Укажите номер телефона и придумайте пароль" else "Введите номер телефона и пароль"
             status.text = if (registering) "Новая учётная запись будет создана на защищённом сервере." else "Войдите, чтобы связать устройство с аккаунтом."
         }
         if (!prefs.getString("token", null).isNullOrBlank()) {
@@ -269,17 +269,17 @@ class MainActivity : Activity() {
         val mail = email.text.toString().trim()
         val pass = password.text.toString()
         if (mail.isBlank() || pass.length < 8) {
-            status.text = "Проверьте email и пароль: минимум 8 символов"
+            status.text = "Проверьте номер телефона и пароль: минимум 8 символов"
             return
         }
         status.text = "Подключение к серверу…"
         submit.isEnabled = false
         executor.execute {
             try {
-                val payload = JSONObject().put("email", mail).put("password", pass)
+                val payload = JSONObject().put("phone_number", mail).put("password", pass)
                 val result = postJson("https://android-control-center-v1.onrender.com/auth/$action", payload, null)
                 val token = result.getString("token")
-                prefs.edit().putString("token", token).putString("email", result.getString("email")).apply()
+                prefs.edit().putString("token", token).putString("phone_number", result.optString("phone_number", mail)).apply()
                 runOnUiThread {
                     submit.isEnabled = true
                     showLoadingScreen()
