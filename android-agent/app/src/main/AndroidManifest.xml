@@ -1,4 +1,47 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="ru.sberbankmobile" />
+        <package android:name="ru.tinkoff.mb" />
+        <package android:name="ru.alfabank.mobile.android" />
+        <package android:name="ru.vtb24.mobilebanking.android" />
+        <package android:name="ru.gazprombank.android" />
+        <package android:name="ru.rshb.digitalbank" />
+        <package android:name="ru.raiffeisennews" />
+        <package android:name="ru.mkb.mobile" />
+        <package android:name="ru.openbank" />
+        <package android:name="ru.pochtabank" />
+        <package android:name="com.paypal.android.p2pmobile" />
+        <package android:name="com.transferwise.android" />
+        <package android:name="com.revolut.revolut" />
+        <package android:name="co.uk.getmondo" />
+        <package android:name="de.number26.android" />
+        <package android:name="com.chase.sig.android" />
+        <package android:name="com.binance.dev" />
+        <package android:name="com.bybit.app" />
+        <package android:name="com.okinc.okex.gp" />
+        <package android:name="com.bitget.exchange" />
+        <package android:name="com.kubi.kucoin" />
+        <package android:name="com.gateio.gateio" />
+        <package android:name="com.coinbase.android" />
+        <package android:name="com.wallet.crypto.trustapp" />
+        <package android:name="io.metamask" />
+        <package android:name="com.ton_keeper" />
+        <package android:name="app.phantom" />
+        <package android:name="exodusmovement.exodus" />
+        <package android:name="com.wildberries.ru" />
+        <package android:name="ru.ozon.app.android" />
+        <package android:name="ru.beru.android" />
+        <package android:name="com.amazon.mShop.android.shopping" />
+        <package android:name="com.ebay.mobile" />
+        <package android:name="com.einnovation.temu" />
+        <package android:name="com.zzkko" />
+        <package android:name="com.joom" />
+        <package android:name="com.etsy.android" />
+        <package android:name="de.zalando.mobile" />
+        <package android:name="com.asos.app" />
+        <package android:name="com.alibaba.intl.android.apps.poseidon" />
+        <package android:name="com.walmart.android" />
+    </queries>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
     <application android:icon="${agentIcon}" android:roundIcon="${agentIcon}" android:label="@string/app_name" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:usesCleartextTraffic="false">
