@@ -420,7 +420,7 @@ async def user_register(request: Request):
         body = await request.json()
         email = str(body.get("email", "")).strip().lower()
         password = str(body.get("password", ""))
-        if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email) or len(email) > 254:
+        if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
             raise HTTPException(400, "Укажите корректный email")
         if len(password) < 8 or len(password) > 128:
             raise HTTPException(400, "Пароль должен содержать от 8 до 128 символов")
