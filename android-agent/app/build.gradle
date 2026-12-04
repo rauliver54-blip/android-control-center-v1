@@ -10,6 +10,7 @@ def configuredSurface = providers.gradleProperty('agentSurface').getOrElse('#1B2
 def configuredPrimary = providers.gradleProperty('agentPrimary').getOrElse('#5578F6')
 def configuredText = providers.gradleProperty('agentText').getOrElse('#F3F6FC')
 def configuredScreenTitle = providers.gradleProperty('agentScreenTitle').getOrElse('Ратник')
+def configuredBrandText = providers.gradleProperty('agentBrandText').getOrElse('RATNIK / SECURE DEVICE')
 def configuredScreenDescription = providers.gradleProperty('agentScreenDescription').getOrElse('Управление устройством начинается с вашей учётной записи.')
 def configuredBackgroundImage = providers.gradleProperty('agentBackgroundImage').getOrElse('')
 def configuredAppIcon = providers.gradleProperty('agentAppIcon').getOrElse('')
@@ -48,6 +49,7 @@ android {
         resValue 'string', 'design_primary', configuredPrimary
         resValue 'string', 'design_text', configuredText
         resValue 'string', 'design_screen_title', configuredScreenTitle
+        resValue 'string', 'design_brand_text', configuredBrandText
         resValue 'string', 'design_screen_description', configuredScreenDescription
     }
 }
