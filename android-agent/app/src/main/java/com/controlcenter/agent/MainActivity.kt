@@ -20,7 +20,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 40, 32, 32) }
-        val title = TextView(this).apply { text = "Control Center Agent"; textSize = 24f }
+        val title = TextView(this).apply { text = getString(R.string.app_name); textSize = 24f }
         val note = TextView(this).apply { text = "Агент отправляет только сигнал присутствия. Удалённые команды и сбор личных данных не поддерживаются."; textSize = 14f }
         val server = EditText(this).apply { hint = "Адрес панели"; setSingleLine(true); setText(prefs.getString("server", "https://android-control-center-v1.onrender.com")) }
         val code = EditText(this).apply { hint = "Код привязки из панели"; setSingleLine(true); setText(prefs.getString("code", "")) }
