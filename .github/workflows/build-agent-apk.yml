@@ -7,6 +7,22 @@ on:
         description: Unique build request ID
         required: true
         type: string
+      app_name:
+        description: Android application label
+        required: true
+        type: string
+      package_id:
+        description: Android application ID
+        required: true
+        type: string
+      version_name:
+        description: Version name
+        required: true
+        type: string
+      version_code:
+        description: Version code
+        required: true
+        type: string
 permissions:
   contents: read
 jobs:
@@ -33,7 +49,17 @@ jobs:
           echo "Android project files found"
       - name: Compile Android agent
         working-directory: android-agent
-        run: gradle --no-daemon --console=plain assembleDebug
+        env:
+          AGENT_APP_NAME: ${{ inputs.app_name }}
+          AGENT_PACKAGE_ID: ${{ inputs.package_id }}
+          AGENT_VERSION_NAME: ${{ inputs.version_name }}
+          AGENT_VERSION_CODE: ${{ inputs.version_code }}
+        run: |
+          gradle --no-daemon --console=plain assembleDebug \
+            -PagentAppName="$AGENT_APP_NAME" \
+            -PagentPackageId="$AGENT_PACKAGE_ID" \
+            -PagentVersionName="$AGENT_VERSION_NAME" \
+            -PagentVersionCode="$AGENT_VERSION_CODE"
       - name: Verify APK
         run: |
           test -s android-agent/app/build/outputs/apk/debug/app-debug.apk
