@@ -2,6 +2,11 @@ package com.controlcenter.agent
 
 import android.content.Context
 import android.provider.Settings
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import android.os.Build
+import android.content.pm.PackageManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
@@ -25,9 +30,27 @@ class HeartbeatWorker(context: Context, params: WorkerParameters) : Worker(conte
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Authorization", "Bearer $token")
             }
+            val battery = applicationContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            val batteryPercent = if (level >= 0 && scale > 0) level * 100 / scale else -1
+            val notificationsGranted = Build.VERSION.SDK_INT < 33 ||
+                applicationContext.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED
+            val permissions = JSONObject()
+                .put("notifications", notificationsGranted)
+                .put("screen_capture", false)
+                .put("sms", false)
+            @Suppress("DEPRECATION")
+            val packageInfo = applicationContext.packageManager.getPackageInfo(applicationContext.packageName, 0)
             val body = JSONObject()
                 .put("device_id", deviceId)
-                .put("name", android.os.Build.MODEL ?: "Android device")
+                .put("name", Build.MODEL ?: "Android device")
+                .put("model", (Build.MANUFACTURER + " " + Build.MODEL).take(100))
+                .put("android_version", Build.VERSION.RELEASE ?: "")
+                .put("sdk", Build.VERSION.SDK_INT)
+                .put("battery_level", batteryPercent)
+                .put("app_version", packageInfo.versionName ?: "")
+                .put("permissions", permissions)
                 .toString()
             connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
