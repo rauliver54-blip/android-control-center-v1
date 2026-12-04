@@ -388,7 +388,7 @@ async def build_agent(request: Request):
         with conn() as c:
             c.execute("""INSERT INTO agent_build_requests
                 (request_id,created,app_name,package_id,version_name,version_code,
-                 font,background,surface,primary,text,screen_title,screen_description,background_image)
+                 font,background,surface,"primary",text,screen_title,screen_description,background_image)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (request_id, now(), app_name, package_id, version_name, version_code,
                  font, colors["background"], colors["surface"], colors["primary"], colors["text"],
