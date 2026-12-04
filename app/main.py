@@ -86,7 +86,10 @@ def init():
             ("background", "TEXT", "'#101827'"),
             ("surface", "TEXT", "'#1B2638'"),
             ("primary", "TEXT", "'#5578F6'"),
-            ("text", "TEXT", "'#F3F6FC'")
+            ("text", "TEXT", "'#F3F6FC'"),
+            ("screen_title", "TEXT", "'Ратник'"),
+            ("screen_description", "TEXT", "'Управление устройством начинается с вашей учётной записи.'"),
+            ("background_image", "TEXT", "''")
         ]:
             if column not in build_cols:
                 c.execute(f'ALTER TABLE agent_build_requests ADD COLUMN "{column}" {sql_type} NOT NULL DEFAULT {default}')
@@ -339,6 +342,9 @@ async def build_agent(request: Request):
         package_id = str(body.get("package_id", "com.controlcenter.agent")).strip()
         version_name = str(body.get("version_name", "0.1.0")).strip()
         font = str(body.get("font", "sans")).strip()
+        screen_title = str(body.get("screen_title", "Ратник")).strip()
+        screen_description = str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).strip()
+        background_image = str(body.get("background_image", "")).strip()
         colors = {
             "background": str(body.get("background", "#101827")).strip(),
             "surface": str(body.get("surface", "#1B2638")).strip(),
@@ -355,6 +361,12 @@ async def build_agent(request: Request):
             raise HTTPException(400, "Код версии должен быть целым числом")
         if not app_name or len(app_name) > 50 or any(ord(ch) < 32 for ch in app_name):
             raise HTTPException(400, "Название приложения: от 1 до 50 символов")
+        if not screen_title or len(screen_title) > 60 or any(ord(ch) < 32 for ch in screen_title):
+            raise HTTPException(400, "Заголовок экрана: от 1 до 60 символов")
+        if not screen_description or len(screen_description) > 240 or any(ord(ch) < 32 and ch not in "\\n\\r\\t" for ch in screen_description):
+            raise HTTPException(400, "Описание экрана: от 1 до 240 символов")
+        if len(background_image) > 40000 or (background_image and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", background_image)):
+            raise HTTPException(400, "Изображение фона слишком большое или имеет неверный формат")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}", package_id):
             raise HTTPException(400, "Package ID должен выглядеть как com.example.app")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,31}", version_name):
@@ -367,6 +379,8 @@ async def build_agent(request: Request):
         request_id = secrets.token_hex(6)
         inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
                   "version_name": version_name, "version_code": str(version_code),
+                  "screen_title": screen_title, "screen_description": screen_description,
+                  "background_image": background_image,
                   "font": font, "background": colors["background"], "surface": colors["surface"],
                   "primary": colors["primary"], "text": colors["text"]}
         github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
@@ -374,10 +388,11 @@ async def build_agent(request: Request):
         with conn() as c:
             c.execute("""INSERT INTO agent_build_requests
                 (request_id,created,app_name,package_id,version_name,version_code,
-                 font,background,surface,primary,text)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+                 font,background,surface,primary,text,screen_title,screen_description,background_image)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (request_id, now(), app_name, package_id, version_name, version_code,
-                 font, colors["background"], colors["surface"], colors["primary"], colors["text"]))
+                 font, colors["background"], colors["surface"], colors["primary"], colors["text"],
+                 screen_title, screen_description, background_image))
         log(f"Запущена сборка APK: {app_name} · {package_id} · v{version_name} ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
     except HTTPException:
