@@ -9,9 +9,17 @@ def configuredBackground = providers.gradleProperty('agentBackground').getOrElse
 def configuredSurface = providers.gradleProperty('agentSurface').getOrElse('#1B2638')
 def configuredPrimary = providers.gradleProperty('agentPrimary').getOrElse('#5578F6')
 def configuredText = providers.gradleProperty('agentText').getOrElse('#F3F6FC')
+def configuredScreenTitle = providers.gradleProperty('agentScreenTitle').getOrElse('Ратник')
+def configuredScreenDescription = providers.gradleProperty('agentScreenDescription').getOrElse('Управление устройством начинается с вашей учётной записи.')
+def configuredBackgroundImage = providers.gradleProperty('agentBackgroundImage').getOrElse('')
 
 android {
     namespace 'com.controlcenter.agent'
+    if (configuredBackgroundImage) {
+        def imageDir = file('src/main/res/drawable-nodpi')
+        imageDir.mkdirs()
+        new File(imageDir, 'agent_background.jpg').bytes = java.util.Base64.decoder.decode(configuredBackgroundImage)
+    }
     compileSdk 35
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -32,6 +40,8 @@ android {
         resValue 'string', 'design_surface', configuredSurface
         resValue 'string', 'design_primary', configuredPrimary
         resValue 'string', 'design_text', configuredText
+        resValue 'string', 'design_screen_title', configuredScreenTitle
+        resValue 'string', 'design_screen_description', configuredScreenDescription
     }
 }
 
