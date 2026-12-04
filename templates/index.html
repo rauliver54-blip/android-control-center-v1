@@ -5,6 +5,23 @@
 <label>Версия<input id="agentVersionName" name="version_name" maxlength="32" required value="{{ build_settings.version_name if build_settings else '0.1.0' }}"></label>
 <label>Код версии<input id="agentVersionCode" name="version_code" type="number" min="1" max="2100000000" step="1" required value="{{ build_settings.version_code if build_settings else 1 }}"></label>
 </div>
+<section class="design-editor">
+<h3>Дизайн приложения</h3>
+<p class="muted">Выберите шрифт и цвета. Изменения сразу отображаются в предварительном просмотре и попадут в APK.</p>
+<label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans">Без засечек (Sans)</option><option value="serif">С засечками (Serif)</option><option value="monospace">Моноширинный (Monospace)</option></select></label>
+<div class="design-colors">
+<label>Фон приложения<input type="color" id="agentBackground" value="#101827"></label>
+<label>Фон карточек<input type="color" id="agentSurface" value="#1B2638"></label>
+<label>Основной цвет<input type="color" id="agentPrimary" value="#5578F6"></label>
+<label>Цвет текста<input type="color" id="agentText" value="#F3F6FC"></label>
+</div>
+<div class="design-preview" id="agentDesignPreview">
+<div class="preview-title">Ратник</div><p>Войдите или создайте учебную учётную запись</p>
+<div class="preview-input">Email</div><div class="preview-input">Пароль</div>
+<div class="preview-button">Создать аккаунт</div>
+</div>
+<p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
+</section>
 <p class="muted">Сейчас формируется отладочный APK (Debug). Подпись релизной версии и загрузка собственной иконки будут добавлены отдельно.</p>
 <button id="agentBuildButton" type="submit">Собрать APK с этими настройками</button></form><div id="agentBuildStatus" class="build-status" role="status" aria-live="polite" hidden>
 <strong id="agentBuildTitle">Подготовка…</strong><p id="agentBuildMessage">Ожидание ответа сервера</p>
@@ -17,6 +34,20 @@
 <pre id="agentBuildError" hidden></pre><a id="agentBuildDownload" href="/agent/build/download" hidden>Скачать control-center-agent-debug.apk</a></div></article></section><section class="panel"><h2>Проекты и настройки APK</h2>{% if projects %}<div class="tablewrap"><table><tr><th>Название</th><th>Package ID</th><th>Создан</th><th>Действие</th></tr>{% for p in projects %}<tr><td>{{p.name}}</td><td><code>{{p.package}}</code></td><td>{{p.created[:10]}}</td><td><form method="post" action="/projects/{{p.id}}/build"><button class="small">Собрать APK</button></form> <details><summary>Настроить</summary><form method="post" action="/projects/{{p.id}}/update" class="stack"><label>Название<input name="name" value="{{p.name}}" required></label><label>Package ID<input name="package" value="{{p.package}}" required></label><label>Название приложения<input name="app_label" value="{{p.app_label}}" required></label><label>Текст на экране<textarea name="message" required>{{p.message}}</textarea></label><button>Сохранить</button></form></details> <form method="post" action="/projects/{{p.id}}/delete"><button class="danger small">Удалить</button></form></td></tr>{% endfor %}</table></div>{% else %}<p class="muted">Проектов пока нет.</p>{% endif %}</section><section class="panel"><h2>Устройства</h2>{% if devices %}<div class="tablewrap"><table><tr><th>Название</th><th>Статус</th><th>Код привязки</th><th>Последний сигнал</th><th>Добавлено</th><th></th></tr>{% for d in devices %}<tr><td>{{d.name}}</td><td>{{d.state}}</td><td><code>{{d.code}}</code></td><td>{{d.last_seen or "Ещё не подключено"}}</td><td>{{d.created[:10]}}</td><td><form method="post" action="/devices/{{d.id}}/revoke"><button class="danger small">Отозвать</button></form></td></tr>{% endfor %}</table></div>{% else %}<p class="muted">Устройств пока нет.</p>{% endif %}</section><section class="panel"><h2>Журнал</h2>{% for e in events %}<p class="log"><time>{{e.created[:19]}}</time> {{e.message}}</p>{% else %}<p class="muted">Событий пока нет.</p>{% endfor %}</section><footer>Текущая версия создаёт демонстрационные APK. Реальное управление требует отдельного Android-агента и явного согласия владельца.</footer></main><script>
 (() => {
  const form=document.getElementById('agentBuildForm'); if(!form)return;
+ const preview=document.getElementById('agentDesignPreview');
+ const designFields=['agentFont','agentBackground','agentSurface','agentPrimary','agentText'];
+ function updateDesignPreview(){
+  const font=document.getElementById('agentFont').value;
+  preview.style.background=document.getElementById('agentBackground').value;
+  preview.style.color=document.getElementById('agentText').value;
+  preview.style.fontFamily=font==='serif'?'Georgia,serif':font==='monospace'?'monospace':'system-ui,sans-serif';
+  preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=document.getElementById('agentSurface').value;x.style.color=document.getElementById('agentText').value;});
+  const button=preview.querySelector('.preview-button');button.style.background=document.getElementById('agentPrimary').value;
+  button.style.color=contrast(document.getElementById('agentPrimary').value);
+ }
+ function contrast(hex){const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return .299*r+.587*g+.114*b>150?'#000000':'#ffffff';}
+ designFields.forEach(id=>document.getElementById(id).addEventListener('input',updateDesignPreview));
+ updateDesignPreview();
  const button=document.getElementById('agentBuildButton'),panel=document.getElementById('agentBuildStatus');
  const title=document.getElementById('agentBuildTitle'),message=document.getElementById('agentBuildMessage');
  const bar=document.getElementById('agentBuildBar'),elapsed=document.getElementById('agentBuildElapsed');
@@ -69,7 +100,7 @@
  form.addEventListener('submit',async e=>{
   e.preventDefault();startClock(0);button.disabled=true;download.hidden=true;error.hidden=true;error.textContent='';
   bar.style.width='5%';panel.hidden=false;title.textContent='Отправка задачи';message.textContent='Запускаем сборку на сервере…';
-  try{const settings={app_name:document.getElementById('agentAppName').value.trim(),package_id:document.getElementById('agentPackageId').value.trim(),version_name:document.getElementById('agentVersionName').value.trim(),version_code:document.getElementById('agentVersionCode').value};const r=await fetch('/agent/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});if(!r.ok)throw new Error((await r.text()).slice(0,1200)||'HTTP '+r.status);
+  try{const settings={app_name:document.getElementById('agentAppName').value.trim(),package_id:document.getElementById('agentPackageId').value.trim(),version_name:document.getElementById('agentVersionName').value.trim(),version_code:document.getElementById('agentVersionCode').value,font:document.getElementById('agentFont').value,background:document.getElementById('agentBackground').value,surface:document.getElementById('agentSurface').value,primary:document.getElementById('agentPrimary').value,text:document.getElementById('agentText').value};const r=await fetch('/agent/build',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(settings)});if(!r.ok)throw new Error((await r.text()).slice(0,1200)||'HTTP '+r.status);
    if(poll)clearInterval(poll);poll=setInterval(refresh,2000);refresh();
   }catch(err){if(timer){clearInterval(timer);timer=null;}buildStartedAt=null;title.textContent='Не удалось запустить сборку';message.textContent=err.message;button.disabled=false;}
  });
