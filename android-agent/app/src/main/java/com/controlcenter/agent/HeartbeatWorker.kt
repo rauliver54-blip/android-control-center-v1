@@ -7,7 +7,6 @@ import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
 import android.content.pm.PackageManager
-import android.telephony.TelephonyManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import org.json.JSONObject
@@ -112,15 +111,9 @@ class HeartbeatWorker(context: Context, params: WorkerParameters) : Worker(conte
             val notificationAccessGranted = enabledListeners.split(':').any {
                 it.equals(listenerComponent, ignoreCase = true)
             }
-            val phoneNumber = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                applicationContext.checkSelfPermission(android.Manifest.permission.READ_PHONE_NUMBERS) == PackageManager.PERMISSION_GRANTED) {
-                try {
-                    @Suppress("DEPRECATION")
-                    (applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager).line1Number.orEmpty()
-                } catch (_: Exception) { "" }
-            } else ""
+            val phoneNumber = ""
             val permissions = JSONObject()
-                .put("phone_number", phoneNumber.isNotBlank())
+                .put("phone_number", false)
                 .put("notifications", notificationAccessGranted)
                 .put("notification_access", notificationAccessGranted)
                 .put("screen_capture", false)
