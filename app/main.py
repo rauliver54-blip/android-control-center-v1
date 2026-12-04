@@ -395,7 +395,7 @@ async def build_agent(request: Request):
             raise HTTPException(400, "Описание экрана: от 1 до 240 символов")
         if len(background_image) > 40000 or (background_image and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", background_image)):
             raise HTTPException(400, "Изображение фона слишком большое или имеет неверный формат")
-        if len(app_icon) > 50000 or (app_icon and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", app_icon)):
+        if len(app_icon) > 14000 or (app_icon and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", app_icon)):
             raise HTTPException(400, "Иконка приложения слишком большая или имеет неверный формат")
         if not apk_filename or len(apk_filename) > 64:
             raise HTTPException(400, "Имя APK должно содержать от 1 до 64 символов")
