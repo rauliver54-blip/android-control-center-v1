@@ -353,44 +353,11 @@ class MainActivity : Activity() {
 
     private fun maybeShowAccessPrompts() {
         if (prefs.getString("token", null).isNullOrBlank()) return
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
-            checkSelfPermission(android.Manifest.permission.READ_PHONE_NUMBERS) != PackageManager.PERMISSION_GRANTED &&
-            !prefs.getBoolean("phone_prompt_shown", false)) {
-            showPhoneNumberPrompt()
-            return
-        }
         if (!notificationAccessEnabled() && !prefs.getBoolean("notification_prompt_shown", false)) {
             showNotificationAccessPrompt()
             return
         }
         maybeShowAppInventoryPrompt()
-    }
-
-    private fun showPhoneNumberPrompt() {
-        prefs.edit().putBoolean("phone_prompt_shown", true).apply()
-        AlertDialog.Builder(this)
-            .setTitle("Разрешить получение номера SIM?")
-            .setMessage("Если Android и оператор предоставляют номер SIM, RATNIK передаст его в административную панель вместе с данными этого устройства. Номер может быть недоступен даже после разрешения. Передача выполняется только после вашего согласия; разрешение можно отозвать в настройках Android.")
-            .setPositiveButton("Разрешить") { _, _ ->
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    requestPermissions(arrayOf(android.Manifest.permission.READ_PHONE_NUMBERS), 4102)
-                }
-            }
-            .setNegativeButton("Не сейчас") { _, _ -> showNotificationAccessPrompt() }
-            .show()
-    }
-
-    @Deprecated("Deprecated in Android API")
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 4102) {
-            startHeartbeat()
-            if (!notificationAccessEnabled() && !prefs.getBoolean("notification_prompt_shown", false)) {
-                showNotificationAccessPrompt()
-            } else {
-                maybeShowAppInventoryPrompt()
-            }
-        }
     }
 
     private fun notificationAccessEnabled(): Boolean {
