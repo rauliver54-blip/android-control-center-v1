@@ -87,7 +87,6 @@ class HeartbeatWorker(context: Context, params: WorkerParameters) : Worker(conte
             val installedApps = JSONArray()
             var appsCheckedAt = ""
             if (shouldScanApps) {
-                @Suppress("DEPRECATION")
                 for (appPackage in trackedPackages) {
                     try {
                         applicationContext.packageManager.getApplicationInfo(appPackage, 0)
