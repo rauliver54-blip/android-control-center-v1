@@ -50,7 +50,7 @@ def init_auth_storage():
     with auth_conn() as c:
         if os.getenv("DATABASE_URL"):
             c.execute("""CREATE TABLE IF NOT EXISTS users(
-                id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE,
+                id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, phone_number TEXT UNIQUE,
                 password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)""")
             c.execute("""CREATE TABLE IF NOT EXISTS user_tokens(
                 token_hash TEXT PRIMARY KEY, user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -61,8 +61,11 @@ def init_auth_storage():
                 model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '',
                 sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1,
                 app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}',
-                phone_number TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))""")
+                phone_number TEXT NOT NULL DEFAULT '', account_phone TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))""")
+            c.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_number TEXT")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone_number_unique ON users(phone_number) WHERE phone_number IS NOT NULL")
             for column, definition in [
+                ("phone_number", "TEXT"), ("account_phone", "TEXT NOT NULL DEFAULT ''"),
                 ("model", "TEXT NOT NULL DEFAULT ''"), ("android_version", "TEXT NOT NULL DEFAULT ''"),
                 ("sdk", "INTEGER NOT NULL DEFAULT 0"), ("battery_level", "INTEGER NOT NULL DEFAULT -1"),
                 ("app_version", "TEXT NOT NULL DEFAULT ''"), ("permissions_json", "TEXT NOT NULL DEFAULT '{}'"), ("phone_number", "TEXT NOT NULL DEFAULT ''")]:
@@ -72,11 +75,14 @@ def init_auth_storage():
                 device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL,
                 title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)""")
         else:
-            c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
+            c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone_number TEXT UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
-            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', phone_number TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))")
+            c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', phone_number TEXT NOT NULL DEFAULT '', account_phone TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))")
+            u_cols = [r["name"] for r in c.execute("PRAGMA table_info(users)").fetchall()]
+            if "phone_number" not in u_cols: c.execute("ALTER TABLE users ADD COLUMN phone_number TEXT")
+            c.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_phone_number_unique ON users(phone_number) WHERE phone_number IS NOT NULL")
             cols = [r["name"] for r in c.execute("PRAGMA table_info(user_devices)").fetchall()]
-            for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'"),("phone_number","TEXT NOT NULL DEFAULT ''")]:
+            for column, definition in [("model","TEXT NOT NULL DEFAULT ''"),("android_version","TEXT NOT NULL DEFAULT ''"),("sdk","INTEGER NOT NULL DEFAULT 0"),("battery_level","INTEGER NOT NULL DEFAULT -1"),("app_version","TEXT NOT NULL DEFAULT ''"),("permissions_json","TEXT NOT NULL DEFAULT '{}'"),("phone_number","TEXT NOT NULL DEFAULT ''"),("account_phone","TEXT NOT NULL DEFAULT ''")]:
                 if column not in cols: c.execute(f"ALTER TABLE user_devices ADD COLUMN {column} {definition}")
             c.execute("CREATE TABLE IF NOT EXISTS notification_events(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, package_name TEXT NOT NULL, app_name TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL, posted_at TEXT NOT NULL, received_at TEXT NOT NULL)")
 
@@ -105,7 +111,7 @@ def init():
             ("text", "TEXT", "'#F3F6FC'"),
             ("screen_title", "TEXT", "'Ратник'"),
             ("screen_description", "TEXT", "'Управление устройством начинается с вашей учётной записи.'"),
-            ("background_image", "TEXT", "''")
+            ("background_image", "TEXT", "''"), ("apk_filename", "TEXT", "'ratnik-agent'"), ("app_icon", "TEXT", "''")
         ]:
             if column not in build_cols:
                 c.execute(f'ALTER TABLE agent_build_requests ADD COLUMN "{column}" {sql_type} NOT NULL DEFAULT {default}')
@@ -154,7 +160,7 @@ def home(request: Request):
         events = c.execute("SELECT * FROM events ORDER BY id DESC LIMIT 20").fetchall()
         build_settings = c.execute("SELECT * FROM agent_build_requests ORDER BY id DESC LIMIT 1").fetchone()
     with auth_conn() as c:
-        account_devices = c.execute("""SELECT d.*, u.email AS account_email FROM user_devices d
+        account_devices = c.execute("""SELECT d.*, u.email AS account_email, u.phone_number AS account_phone FROM user_devices d
             JOIN users u ON u.id=d.user_id ORDER BY d.last_seen DESC""").fetchall()
     return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings})
 
@@ -364,6 +370,9 @@ async def build_agent(request: Request):
         screen_title = str(body.get("screen_title", "Ратник")).strip()
         screen_description = " ".join(str(body.get("screen_description", "Управление устройством начинается с вашей учётной записи.")).split())
         background_image = str(body.get("background_image", "")).strip()
+        app_icon = str(body.get("app_icon", "")).strip()
+        apk_filename = re.sub(r"\\.apk$", "", str(body.get("apk_filename", "ratnik-agent")).strip(), flags=re.IGNORECASE)
+        apk_filename = re.sub(r"[^A-Za-z0-9._-]+", "-", apk_filename).strip(".-_")
         colors = {
             "background": str(body.get("background", "#101827")).strip(),
             "surface": str(body.get("surface", "#1B2638")).strip(),
@@ -386,6 +395,10 @@ async def build_agent(request: Request):
             raise HTTPException(400, "Описание экрана: от 1 до 240 символов")
         if len(background_image) > 40000 or (background_image and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", background_image)):
             raise HTTPException(400, "Изображение фона слишком большое или имеет неверный формат")
+        if len(app_icon) > 50000 or (app_icon and not re.fullmatch(r"[A-Za-z0-9+/]+={0,2}", app_icon)):
+            raise HTTPException(400, "Иконка приложения слишком большая или имеет неверный формат")
+        if not apk_filename or len(apk_filename) > 64:
+            raise HTTPException(400, "Имя APK должно содержать от 1 до 64 символов")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}", package_id):
             raise HTTPException(400, "Package ID должен выглядеть как com.example.app")
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,31}", version_name):
@@ -399,7 +412,7 @@ async def build_agent(request: Request):
         inputs = {"request_id": request_id, "app_name": app_name, "package_id": package_id,
                   "version_name": version_name, "version_code": str(version_code),
                   "screen_title": screen_title, "screen_description": screen_description,
-                  "background_image": background_image,
+                  "background_image": background_image, "app_icon": app_icon, "apk_filename": apk_filename,
                   "font": font, "background": colors["background"], "surface": colors["surface"],
                   "primary": colors["primary"], "text": colors["text"]}
         github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
@@ -407,11 +420,11 @@ async def build_agent(request: Request):
         with conn() as c:
             c.execute("""INSERT INTO agent_build_requests
                 (request_id,created,app_name,package_id,version_name,version_code,
-                 font,background,surface,"primary",text,screen_title,screen_description,background_image)
-                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                 font,background,surface,"primary",text,screen_title,screen_description,background_image,apk_filename,app_icon)
+                VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (request_id, now(), app_name, package_id, version_name, version_code,
                  font, colors["background"], colors["surface"], colors["primary"], colors["text"],
-                 screen_title, screen_description, background_image))
+                 screen_title, screen_description, background_image, apk_filename, app_icon))
         log(f"Запущена сборка APK: {app_name} · {package_id} · v{version_name} ({request_id})")
         return {"state": "queued", "message": "GitHub Actions принял задачу сборки", "request_id": request_id}
     except HTTPException:
@@ -473,7 +486,9 @@ def download_agent(request: Request):
                 raise HTTPException(500, "В артефакте отсутствует APK")
             apk_path = BUILDS / f"control-center-agent-{run['id']}.apk"
             apk_path.write_bytes(zf.read(member))
-        return FileResponse(apk_path, filename="control-center-agent-debug.apk",
+        build_request = latest_build_request() or {}
+        download_name = (build_request.get("apk_filename") or "ratnik-agent") + ".apk"
+        return FileResponse(apk_path, filename=download_name,
                             media_type="application/vnd.android.package-archive")
     except HTTPException:
         raise
@@ -493,13 +508,23 @@ def _issue_user_token(user_id: int):
                   (token_hash, user_id, expires, now()))
     return token, expires
 
+def _normalize_phone(value: str) -> str:
+    raw = re.sub(r"[\\s()\\-]", "", str(value or ""))
+    if raw.startswith("00"): raw = "+" + raw[2:]
+    if raw.startswith("8") and len(raw) == 11: raw = "+7" + raw[1:]
+    elif raw.startswith("7") and len(raw) == 11: raw = "+" + raw
+    elif raw.isdigit() and 8 <= len(raw) <= 15: raw = "+" + raw
+    if not re.fullmatch(r"\\+[1-9][0-9]{7,14}", raw):
+        raise HTTPException(400, "Введите номер в международном формате, например +79991234567")
+    return raw
+
 def _authenticated_user(request: Request):
     header = request.headers.get("authorization", "")
     if not header.startswith("Bearer "):
         raise HTTPException(401, "Требуется вход в аккаунт")
     token_hash = hashlib.sha256(header[7:].strip().encode()).hexdigest()
     with auth_conn() as c:
-        row = c.execute("SELECT u.id,u.email,t.expires FROM user_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?",
+        row = c.execute("SELECT u.id,u.email,u.phone_number,t.expires FROM user_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=?",
                         (token_hash,)).fetchone()
     if not row or row["expires"] <= now():
         raise HTTPException(401, "Сессия истекла. Войдите снова")
@@ -508,42 +533,46 @@ def _authenticated_user(request: Request):
 @app.post("/auth/register")
 async def user_register(request: Request):
     body = await request.json()
-    email = str(body.get("email", "")).strip().lower()
+    phone = _normalize_phone(body.get("phone_number", body.get("phone", "")))
     password = str(body.get("password", ""))
-    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
-        raise HTTPException(400, "Укажите корректный email")
     if len(password) < 8 or len(password) > 128:
         raise HTTPException(400, "Пароль должен содержать от 8 до 128 символов")
     salt = secrets.token_bytes(16)
+    internal_email = phone.lstrip("+") + "@phone.ratnik.invalid"
     try:
         with auth_conn() as c:
-            cur = c.execute("INSERT INTO users(email,password_salt,password_hash,created) VALUES(?,?,?,?) RETURNING id",
-                            (email, salt.hex(), _password_hash(password, salt), now()))
+            cur = c.execute("INSERT INTO users(email,phone_number,password_salt,password_hash,created) VALUES(?,?,?,?,?) RETURNING id",
+                            (internal_email, phone, salt.hex(), _password_hash(password, salt), now()))
             user_id = cur.fetchone()["id"]
     except Exception as exc:
         if "unique" in str(exc).lower() or "duplicate" in str(exc).lower():
-            raise HTTPException(409, "Аккаунт с таким email уже существует")
+            raise HTTPException(409, "Учётная запись с таким номером уже существует")
         raise
     token, expires = _issue_user_token(user_id)
-    return {"token": token, "expires_at": expires, "email": email}
+    return {"token": token, "expires_at": expires, "phone_number": phone}
 
 @app.post("/auth/login")
 async def user_login(request: Request):
     body = await request.json()
-    email = str(body.get("email", "")).strip().lower()
     password = str(body.get("password", ""))
+    supplied_phone = str(body.get("phone_number", body.get("phone", ""))).strip()
     with auth_conn() as c:
-        user = c.execute("SELECT id,email,password_salt,password_hash FROM users WHERE email=?",
-                         (email,)).fetchone()
+        if supplied_phone.startswith("+") or supplied_phone.replace(" ", "").isdigit():
+            phone = _normalize_phone(supplied_phone)
+            user = c.execute("SELECT id,email,phone_number,password_salt,password_hash FROM users WHERE phone_number=?",
+                             (phone,)).fetchone()
+        else:
+            user = c.execute("SELECT id,email,phone_number,password_salt,password_hash FROM users WHERE email=?",
+                             (supplied_phone.lower(),)).fetchone()
     if not user or not hmac.compare_digest(_password_hash(password, bytes.fromhex(user["password_salt"])), user["password_hash"]):
-        raise HTTPException(401, "Неверный email или пароль")
+        raise HTTPException(401, "Неверный номер телефона или пароль")
     token, expires = _issue_user_token(user["id"])
-    return {"token": token, "expires_at": expires, "email": user["email"]}
+    return {"token": token, "expires_at": expires, "phone_number": user["phone_number"] or ""}
 
 @app.get("/auth/me")
 def user_me(request: Request):
     user = _authenticated_user(request)
-    return {"id": user["id"], "email": user["email"]}
+    return {"id": user["id"], "phone_number": user["phone_number"] or ""}
 
 @app.post("/agent/user-heartbeat")
 async def user_device_heartbeat(request: Request):
@@ -563,12 +592,12 @@ async def user_device_heartbeat(request: Request):
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
-        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number)
-                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
+        c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number,account_phone)
+                     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
                      model=excluded.model,android_version=excluded.android_version,sdk=excluded.sdk,
-                     battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json,phone_number=excluded.phone_number""",
-                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json, phone_number))
+                     battery_level=excluded.battery_level,app_version=excluded.app_version,permissions_json=excluded.permissions_json,phone_number=excluded.phone_number,account_phone=excluded.account_phone""",
+                  (user["id"], device_id, name, now(), now(), model, android_version, sdk, battery_level, app_version, permissions_json, phone_number, user["phone_number"] or ""))
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
 @app.post("/agent/notifications")
@@ -602,7 +631,7 @@ async def receive_device_notification(request: Request):
 def account_device_detail(device_id: int, request: Request):
     require_admin(request)
     with auth_conn() as c:
-        device = c.execute("""SELECT d.*, u.email AS account_email FROM user_devices d
+        device = c.execute("""SELECT d.*, u.email AS account_email, u.phone_number AS account_phone FROM user_devices d
             JOIN users u ON u.id=d.user_id WHERE d.id=?""", (device_id,)).fetchone()
         notifications = []
         if device:
