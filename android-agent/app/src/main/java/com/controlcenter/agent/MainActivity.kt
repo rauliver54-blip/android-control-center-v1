@@ -364,6 +364,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         if (notificationAccessEnabled() && !prefs.getString("token", null).isNullOrBlank()) {
+            showLoadingScreen()
             startHeartbeat()
         }
     }
