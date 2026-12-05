@@ -20,30 +20,7 @@
  <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
 </aside>
 <main>
-<section class="ratnik-hero" aria-label="RATNIK dashboard theme studio">
- <div class="hero-copy">
-  <div class="hero-brand"><span class="hero-mark">R</span><span><b>RATNIK</b><small>ANDROID CONTROL CENTER</small></span></div>
-  <div class="hero-eyebrow">PERSONAL DEVICE WORKSPACE</div>
-  <h1>Всё под контролем.<br><em>В одном пространстве.</em></h1>
-  <p>Управление проектами, сборками APK и подключёнными устройствами — в единой рабочей панели.</p>
-  <div class="hero-tags"><span>Liquid Glass UI</span><span>Android workspace</span><span>6 цветовых тем</span></div>
- </div>
- <div class="hero-phone-area">
-  <div class="hero-orbit hero-orbit-one"></div><div class="hero-orbit hero-orbit-two"></div>
-  <div class="hero-phone"><div class="hero-phone-screen"><div class="hero-phone-notch"></div><div class="hero-phone-top">RATNIK <span>•••</span></div><div class="hero-phone-time">09:41</div><div class="hero-phone-date">ПЯТНИЦА · 05 ДЕКАБРЯ</div><div class="hero-phone-glass"><small>DEVICE STATUS</small><b><i></i> Защищённое соединение</b><span>Ваше рабочее пространство готово</span></div><div class="hero-phone-bottom"><span>◉</span><span>⌂</span><span>◌</span></div></div></div>
- </div>
- <div class="hero-theme-studio"><div class="theme-studio-heading"><small>PERSONALIZE WORKSPACE</small><b>Выберите атмосферу</b><span>Цвета применяются только к веб-панели</span></div>
-  <div class="hero-theme-grid">
-   <button type="button" data-hero-palette="aurora"><i class="swatch-aurora"></i><span>Аврора</span></button>
-   <button type="button" data-hero-palette="violet"><i class="swatch-violet"></i><span>Фиолетовая</span></button>
-   <button type="button" data-hero-palette="ocean"><i class="swatch-ocean"></i><span>Океан</span></button>
-   <button type="button" data-hero-palette="rose"><i class="swatch-rose"></i><span>Розовая</span></button>
-   <button type="button" data-hero-palette="amber"><i class="swatch-amber"></i><span>Янтарная</span></button>
-   <button type="button" data-hero-palette="slate"><i class="swatch-slate"></i><span>Графит</span></button>
-  </div>
-  <button type="button" class="hero-customize" id="heroCustomColor">Настроить свой цвет <span>↗</span></button>
- </div>
-</section><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>APK Editor</strong></article></section>
+<section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>APK Editor</strong></article></section>
 <style>
 .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;padding:7px;background:rgba(120,135,160,.10);border:1px solid rgba(148,163,184,.18);border-radius:14px;position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
 .main-tab{flex:1 1 auto;border:0;border-radius:9px;padding:12px 16px;background:transparent;color:inherit;font:600 14px inherit;cursor:pointer;transition:background .18s,transform .18s}
@@ -1375,17 +1352,6 @@ main .panel{padding:22px!important}
  main .stats article{padding:14px!important;min-height:90px!important}main .stats strong{font-size:23px!important}
 }
 </style>
-<script id="ratnik-approved-theme-links">
-document.addEventListener('DOMContentLoaded',()=>{
- document.querySelectorAll('[data-hero-palette]').forEach(button=>button.addEventListener('click',()=>{
-  const target=document.querySelector('.palette-choice[data-palette="'+button.dataset.heroPalette+'"]');
-  target?.click();
-  document.querySelectorAll('[data-hero-palette]').forEach(x=>x.classList.toggle('selected',x===button));
- }));
- document.getElementById('heroCustomColor')?.addEventListener('click',()=>document.getElementById('openPanelCustomizer')?.click());
-});
-</script>
-<style id="ratnik-hero-theme-selected">
-.hero-theme-grid button.selected{border-color:rgba(var(--panel-accent-rgb),.8)!important;background:rgba(var(--panel-accent-rgb),.18)!important;box-shadow:0 0 0 1px rgba(var(--panel-accent-rgb),.2)!important}
-</style>
+
+
 </body></html>
