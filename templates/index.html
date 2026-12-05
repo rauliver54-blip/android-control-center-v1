@@ -23,32 +23,40 @@
 </div><div class="connection-legend"><span><i class="connection-dot"></i>Сигналы устройств</span><span>Онлайн — сигнал за последние 30 минут</span></div>
 <p class="connection-note">Один сигнал — одно обращение приложения к серверу (heartbeat), обычно примерно раз в 15 минут. История накапливается с момента публикации этой функции; прошлые подключения задним числом не восстанавливаются.</p>
 </section><section class="grid" data-tab-panel="projects"><article class="panel"><h2>Настройка нового APK-проекта</h2><form method="post" action="/projects" class="stack"><label>Название проекта<input name="name" required placeholder="Моё приложение"></label><label>Package ID<input name="package" required value="com.example.myapp"></label><label>Название под иконкой<input name="app_label" required placeholder="My App"></label><label>Текст на экране<textarea name="message" required>Приложение создано в Android Control Center</textarea></label><button>Создать проект</button></form></article><article class="panel"><h2>Добавить устройство</h2><p class="muted">Здесь создаётся запись для регистрации Android-агента. Сборка APK находится в отдельном разделе ниже.</p><form method="post" action="/devices" class="stack"><label>Название устройства<input name="name" required placeholder="Телефон / планшет"></label><button>Добавить в реестр</button></form></article></section><section class="panel" data-tab-panel="builder"><h2>Сборка APK агента</h2><p class="muted">Независимый процесс сборки Android-агента. Он не добавляет устройство и не меняет реестр. Настройки проектов и их Package ID редактируются в разделе «Проекты».</p><form id="agentBuildForm" class="stack">
+<div class="builder-settings-grid" id="builderSettings">
+<details class="builder-setting" open><summary><span class="setting-icon">Aa</span><span><strong>Название и файл</strong><small>Имя приложения и APK</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
 <label>Имя скачиваемого APK-файла<input id="agentApkFilename" maxlength="64" required value="{{ build_settings.apk_filename if build_settings and build_settings.apk_filename else 'ratnik-agent' }}" placeholder="ratnik-agent"><small class="muted">Расширение .apk добавится автоматически.</small></label>
 <label>Название приложения под иконкой<input id="agentAppName" name="app_name" maxlength="50" required value="{{ build_settings.app_name if build_settings else 'Control Center Agent' }}"></label>
-<label>Надпись над формой входа (RU)<input id="agentBrandText" maxlength="60" required value="{{ build_settings.brand_text if build_settings and build_settings.brand_text else 'RATNIK / SECURE DEVICE' }}"></label>
-<label>Надпись над формой входа (EN)<input id="agentBrandTextEn" maxlength="60" required value="{{ build_settings.brand_text_en if build_settings and build_settings.brand_text_en else 'RATNIK / SECURE DEVICE' }}"></label>
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">文</span><span><strong>Тексты RU / EN</strong><small>Надпись, заголовок и описание</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
+<label>Надпись над формой (RU)<input id="agentBrandText" maxlength="60" required value="{{ build_settings.brand_text if build_settings and build_settings.brand_text else 'RATNIK / SECURE DEVICE' }}"></label>
+<label>Надпись над формой (EN)<input id="agentBrandTextEn" maxlength="60" required value="{{ build_settings.brand_text_en if build_settings and build_settings.brand_text_en else 'RATNIK / SECURE DEVICE' }}"></label>
 <label>Заголовок на экране входа (RU)<input id="agentScreenTitle" maxlength="60" required value="{{ build_settings.screen_title if build_settings and build_settings.screen_title else 'Ратник' }}"></label>
 <label>Заголовок на экране входа (EN)<input id="agentScreenTitleEn" maxlength="60" required value="{{ build_settings.screen_title_en if build_settings and build_settings.screen_title_en else 'Ratnik' }}"></label>
 <label>Описание на экране входа (RU)<textarea id="agentScreenDescription" maxlength="240" rows="2" required>{{ build_settings.screen_description if build_settings and build_settings.screen_description else 'Управление устройством начинается с вашей учётной записи.' }}</textarea></label>
 <label>Описание на экране входа (EN)<textarea id="agentScreenDescriptionEn" maxlength="240" rows="2" required>{{ build_settings.screen_description_en if build_settings and build_settings.screen_description_en else 'Device management starts with your account.' }}</textarea></label>
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">#</span><span><strong>Параметры APK</strong><small>Package ID и версия</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
 <label>Package ID<input id="agentPackageId" name="package_id" maxlength="150" required value="{{ build_settings.package_id if build_settings else 'com.controlcenter.agent' }}" pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*){1,}"></label>
-<div class="build-config-grid">
-<label>Версия<input id="agentVersionName" name="version_name" maxlength="32" required value="{{ build_settings.version_name if build_settings else '0.1.0' }}"></label>
-<label>Код версии<input id="agentVersionCode" name="version_code" type="number" min="1" max="2100000000" step="1" required value="{{ build_settings.version_code if build_settings else 1 }}"></label>
-</div>
-<section class="design-editor">
-<h3>Дизайн приложения</h3>
-<p class="muted">Выберите шрифт и цвета. Изменения сразу отображаются в предварительном просмотре и попадут в APK.</p>
+<div class="build-config-grid"><label>Версия<input id="agentVersionName" name="version_name" maxlength="32" required value="{{ build_settings.version_name if build_settings else '0.1.0' }}"></label><label>Код версии<input id="agentVersionCode" name="version_code" type="number" min="1" max="2100000000" step="1" required value="{{ build_settings.version_code if build_settings else 1 }}"></label></div>
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">Aa</span><span><strong>Шрифт</strong><small>Стиль текста приложения</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
 <label>Шрифт интерфейса<select id="agentFont" name="font"><option value="sans" {{ 'selected' if not build_settings or build_settings.font == 'sans' else '' }}>Без засечек (Sans)</option><option value="serif" {{ 'selected' if build_settings and build_settings.font == 'serif' else '' }}>С засечками (Serif)</option><option value="monospace" {{ 'selected' if build_settings and build_settings.font == 'monospace' else '' }}>Моноширинный (Monospace)</option></select></label>
-<label>Аватарка / иконка приложения (JPG, PNG или WebP)<input type="file" id="agentAppIcon" accept="image/jpeg,image/png,image/webp"></label><p class="muted" id="appIconStatus">Изображение будет использоваться как иконка приложения на телефоне.</p><button type="button" class="ghost small" id="clearAppIcon">Убрать аватарку</button>
-<label>Собственный фон приложения (JPG, PNG или WebP)<input type="file" id="agentBackgroundImage" accept="image/jpeg,image/png,image/webp"></label>
-<p class="muted" id="backgroundImageStatus">Можно загрузить собственное изображение. Оно будет оптимизировано для APK.</p><button type="button" class="ghost small" id="clearBackgroundImage">Убрать изображение</button>
-<div class="design-colors">
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">▧</span><span><strong>Своя иконка</strong><small>Изображение приложения</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
+<label>Загрузить иконку (JPG, PNG, WebP)<input type="file" id="agentAppIcon" accept="image/jpeg,image/png,image/webp"></label><p class="muted" id="appIconStatus">Будет использоваться иконка приложения на телефоне.</p><button type="button" class="ghost small" id="clearAppIcon">Убрать иконку</button>
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">▧</span><span><strong>Свой фон</strong><small>Загрузить собственное фото</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body">
+<label>Изображение фона (JPG, PNG, WebP)<input type="file" id="agentBackgroundImage" accept="image/jpeg,image/png,image/webp"></label><p class="muted" id="backgroundImageStatus">Изображение будет оптимизировано для APK.</p><button type="button" class="ghost small" id="clearBackgroundImage">Убрать фон</button>
+</div></details>
+<details class="builder-setting"><summary><span class="setting-icon">◉</span><span><strong>Цвета</strong><small>Фон, карточки, кнопки и текст</small></span><span class="setting-chevron">⌄</span></summary><div class="setting-body design-colors">
 <label>Фон приложения<input type="color" id="agentBackground" value="{{ build_settings.background if build_settings else '#101827' }}"></label>
 <label>Фон карточек<input type="color" id="agentSurface" value="{{ build_settings.surface if build_settings else '#1B2638' }}"></label>
 <label>Основной цвет<input type="color" id="agentPrimary" value="{{ build_settings.primary if build_settings else '#5578F6' }}"></label>
 <label>Цвет текста<input type="color" id="agentText" value="{{ build_settings.text if build_settings else '#F3F6FC' }}"></label>
+</div></details>
 </div>
+<section class="design-editor"><h3>Предпросмотр</h3><p class="muted">Изменения отображаются здесь и попадут в APK.</p>
 <div class="motion-stage"><div class="design-preview" id="agentDesignPreview">
 <style>
 #agentDesignPreview{position:relative;min-height:560px;padding:18px 18px 24px;border-radius:24px;overflow:hidden;display:flex;flex-direction:column;align-items:stretch;box-sizing:border-box;transition:background .2s,color .2s}
@@ -263,4 +271,31 @@
 @keyframes cardDrift{0%,100%{transform:translate3d(0,0,22px)}50%{transform:translate3d(0,-5px,30px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
 </style>
+
+<style id="ratnik-compact-builder">
+.builder-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:8px 0 18px}
+.builder-setting{min-width:0;border:1px solid var(--line,rgba(148,163,184,.22));border-radius:14px;background:var(--surface,rgba(148,163,184,.06));overflow:hidden}
+.builder-setting>summary{list-style:none;display:flex;align-items:center;gap:11px;min-height:64px;padding:10px 13px;cursor:pointer;user-select:none}
+.builder-setting>summary::-webkit-details-marker{display:none}
+.builder-setting>summary:hover{background:rgba(148,163,184,.09)}
+.builder-setting>summary>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.builder-setting>summary strong{font-size:13px;font-weight:700}
+.builder-setting>summary small{font-size:11px;opacity:.68}
+.setting-icon{width:34px;height:34px;flex:0 0 34px;border-radius:10px;display:grid;place-items:center;background:rgba(99,130,220,.14);font-size:13px;font-weight:800}
+.setting-chevron{font-size:18px;opacity:.65;transition:transform .2s}
+.builder-setting[open] .setting-chevron{transform:rotate(180deg)}
+.setting-body{display:grid;gap:12px;padding:0 13px 14px;border-top:1px solid var(--line,rgba(148,163,184,.16))}
+.setting-body>label:first-child{margin-top:12px}
+.setting-body label{min-width:0}
+.setting-body .design-colors{padding:0;margin-top:10px}
+.builder-setting .build-config-grid{margin-top:0}
+@media(max-width:560px){.builder-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.builder-setting>summary{padding:9px;gap:8px;min-height:62px}.setting-icon{width:30px;height:30px;flex-basis:30px}.builder-setting>summary strong{font-size:12px}.builder-setting>summary small{font-size:10px}}
+</style>
+<script id="ratnik-compact-builder-script">
+(()=>{const root=document.getElementById('builderSettings');if(!root)return;
+root.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)root.querySelectorAll('details').forEach(other=>{if(other!==d)other.open=false;});}));
+const form=document.getElementById('agentBuildForm');
+form?.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
+})();
+</script>
 </body></html>
