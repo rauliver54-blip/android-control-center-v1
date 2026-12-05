@@ -14,7 +14,10 @@
   <button type="button" class="palette-choice" data-palette="rose"><i style="--sw1:#321d32;--sw2:#fb7185"></i><span>Розовая</span></button>
   <button type="button" class="palette-choice" data-palette="amber"><i style="--sw1:#302515;--sw2:#f59e0b"></i><span>Янтарная</span></button>
   <button type="button" class="palette-choice" data-palette="slate"><i style="--sw1:#1b2635;--sw2:#94a3b8"></i><span>Графит</span></button>
+  <button type="button" class="palette-choice" data-palette="black"><i style="--sw1:#050505;--sw2:#343434"></i><span>Чёрная</span></button>
  </div>
+ <div class="customizer-label">Фото на фоне</div>
+ <label class="wallpaper-toggle"><span><strong>Показывать фото</strong><small>Фотография под затемнением, чтобы текст оставался читаемым</small></span><input type="checkbox" id="panelPhotoToggle" checked></label>
  <div class="customizer-label">Свой цвет акцента</div>
  <label class="accent-picker">Цвет кнопок и подсветки<input type="color" id="panelAccentPicker" value="#7895ff"></label>
  <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
@@ -368,14 +371,16 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   const close=document.getElementById('closePanelCustomizer');
   const picker=document.getElementById('panelAccentPicker');
   const reset=document.getElementById('resetPanelTheme');
-  if(!panel||!trigger||!close||!picker||!reset)return;
+  const photoToggle=document.getElementById('panelPhotoToggle');
+  if(!panel||!trigger||!close||!picker||!reset||!photoToggle)return;
   const palettes={
-   aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746',art:['#152a54','#5578f6','#4dd6d0'],shape:'M0 690 C210 540 360 760 570 590 S900 510 1200 650 V900 H0Z'},
-   violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f',art:['#29194f','#a78bfa','#e879f9'],shape:'M0 620 C220 760 360 480 590 620 S930 780 1200 560 V900 H0Z'},
-   ocean:{accent:'#45d6c5',bg1:'#071b25',bg2:'#10434a',art:['#0b3445','#2dd4bf','#60a5fa'],shape:'M0 700 C200 570 390 800 620 630 S940 510 1200 670 V900 H0Z'},
-   rose:{accent:'#fb8ca5',bg1:'#211321',bg2:'#47233b',art:['#48223f','#fb7185','#f0abfc'],shape:'M0 650 C220 500 390 760 620 610 S950 500 1200 640 V900 H0Z'},
-   amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b',art:['#503316','#f59e0b','#fcd34d'],shape:'M0 690 C210 520 390 770 610 600 S930 520 1200 660 V900 H0Z'},
-   slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a',art:['#26384b','#94a3b8','#64748b'],shape:'M0 670 C220 530 390 760 620 610 S930 520 1200 650 V900 H0Z'}
+   aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746',art:['#152a54','#5578f6','#4dd6d0'],shape:'M0 690 C210 540 360 760 570 590 S900 510 1200 650 V900 H0Z',photo:'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2200&q=85'},
+   violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f',art:['#29194f','#a78bfa','#e879f9'],shape:'M0 620 C220 760 360 480 590 620 S930 780 1200 560 V900 H0Z',photo:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=2200&q=85'},
+   ocean:{accent:'#45d6c5',bg1:'#071b25',bg2:'#10434a',art:['#0b3445','#2dd4bf','#60a5fa'],shape:'M0 700 C200 570 390 800 620 630 S940 510 1200 670 V900 H0Z',photo:'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=2200&q=85'},
+   rose:{accent:'#fb8ca5',bg1:'#211321',bg2:'#47233b',art:['#48223f','#fb7185','#f0abfc'],shape:'M0 650 C220 500 390 760 620 610 S950 500 1200 640 V900 H0Z',photo:'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=2200&q=85'},
+   amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b',art:['#503316','#f59e0b','#fcd34d'],shape:'M0 690 C210 520 390 770 610 600 S930 520 1200 660 V900 H0Z',photo:'https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=2200&q=85'},
+   slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a',art:['#26384b','#94a3b8','#64748b'],shape:'M0 670 C220 530 390 760 620 610 S930 520 1200 650 V900 H0Z',photo:'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=2200&q=85'},
+   black:{accent:'#b8c4d8',bg1:'#050608',bg2:'#17191e',art:['#111318','#8994a8','#343943'],shape:'M0 670 C220 530 390 760 620 610 S930 520 1200 650 V900 H0Z',photo:'https://images.unsplash.com/photo-1519608487953-e999c86e7455?auto=format&fit=crop&w=2200&q=85'}
   };
   const wallpaperCache=new Map();
   const wallpaper=p=>{
@@ -388,6 +393,8 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   };
   const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',')};
   const safeRead=()=>{try{return JSON.parse(localStorage.getItem('ratnik-panel-theme')||'null')}catch(_){return null}};
+  let photoEnabled=true;try{photoEnabled=localStorage.getItem('ratnik-panel-photo')!=='0'}catch(_){}
+  const setPhoto=enabled=>{photoEnabled=!!enabled;const p=Object.values(palettes).find(x=>x.accent===picker.value)||palettes.aurora;document.documentElement.style.setProperty('--panel-photo',photoEnabled&&p.photo?'url(\"'+p.photo+'\")':'none');document.documentElement.classList.toggle('panel-photo-off',!photoEnabled);photoToggle.checked=photoEnabled;try{localStorage.setItem('ratnik-panel-photo',photoEnabled?'1':'0')}catch(_){}};
   const wash=()=>{
    const root=document.documentElement;
    root.classList.remove('theme-wash');
@@ -413,6 +420,9 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    const palette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2);
    const selected=palette||{bg1,bg2,art:[bg1,accent,bg2],shape:'M0 680 Q300 500 600 680 T1200 650 V900 H0Z'};
    root.style.setProperty('--panel-wallpaper',wallpaper(selected));
+   const activePalette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2)||selected;
+   root.style.setProperty('--panel-photo',photoEnabled&&activePalette.photo?'url(\"'+activePalette.photo+'\")':'none');
+   photoToggle.checked=photoEnabled;
    picker.value=accent;
    document.querySelectorAll('.palette-choice').forEach(b=>b.classList.toggle('active',palettes[b.dataset.palette]?.accent===accent&&palettes[b.dataset.palette]?.bg1===bg1));
    try{localStorage.setItem('ratnik-panel-theme',JSON.stringify({accent,bg1,bg2}))}catch(_){}
@@ -438,6 +448,7 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    apply(picker.value,p.bg1||palettes.aurora.bg1,p.bg2||palettes.aurora.bg2,true);
   });
   reset.addEventListener('click',()=>apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2,true));
+  photoToggle.addEventListener('change',()=>setPhoto(photoToggle.checked));
   const saved=safeRead();
   if(saved&&/^#[0-9a-f]{6}$/i.test(saved.accent)&&saved.bg1&&saved.bg2)apply(saved.accent,saved.bg1,saved.bg2,false);
   else apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2,false);
