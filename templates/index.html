@@ -748,4 +748,60 @@ label{color:var(--panel-text,#F7F9FF)!important}
 table th{color:var(--panel-muted,#D5DFF0)!important}
 .status-pill,.feature-state{background:rgba(var(--panel-accent-rgb),.17)!important;border-color:var(--panel-border)!important}
 @media(prefers-reduced-motion:reduce){ #agentDesignPreview{animation:none!important}}
+</style><style id="ratnik-builder-left-alignment-and-type-v9">
+/* Builder: settings lead on the left; phone preview is compact and left-aligned. */
+@media(min-width:761px){
+ #agentBuildForm{
+  grid-template-columns:minmax(0,1.12fr) minmax(360px,.88fr)!important;
+  grid-template-areas:"settings preview" "note note" "build build" "status status"!important;
+  align-items:start!important;column-gap:24px!important;row-gap:18px!important;
+ }
+ #agentBuildForm #builderSettings{
+  grid-area:settings!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-content:start!important;justify-self:stretch!important;
+  width:100%!important;max-width:none!important;
+ }
+ #agentBuildForm .design-editor{
+  grid-area:preview!important;
+  width:min(100%,440px)!important;max-width:440px!important;
+  justify-self:start!important;align-self:start!important;
+  margin:0!important;padding:16px!important;
+ }
+ #agentBuildForm .motion-stage{
+  min-height:0!important;height:auto!important;
+  display:flex!important;justify-content:flex-start!important;align-items:flex-start!important;
+  padding:12px 0 18px!important;overflow:visible!important;
+ }
+ #agentBuildForm #agentDesignPreview{
+  width:min(100%,360px)!important;max-width:360px!important;
+  margin:0!important;min-height:590px!important;
+ }
+}
+@media(min-width:761px) and (max-width:1100px){
+ #agentBuildForm{grid-template-columns:minmax(0,1fr) minmax(300px,.9fr)!important;gap:14px!important}
+ #agentBuildForm #builderSettings{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ #agentBuildForm{grid-template-areas:"preview" "settings" "note" "build" "status"!important}
+ #agentBuildForm #builderSettings{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #agentBuildForm .design-editor{justify-self:start!important}
+ #agentBuildForm .motion-stage{justify-content:flex-start!important}
+}
+@media(max-width:520px){
+ #agentBuildForm #builderSettings{grid-template-columns:minmax(0,1fr)!important}
+}
+/* Larger, clearer typography without making every label bold. */
+#agentBuildForm .builder-setting>summary{min-height:72px!important;padding:12px 14px!important}
+#agentBuildForm .builder-setting>summary strong{font-size:15px!important;font-weight:500!important;line-height:1.35!important;letter-spacing:.01em}
+#agentBuildForm .builder-setting>summary small{font-size:12px!important;font-weight:400!important;line-height:1.4!important;opacity:1!important}
+#agentBuildForm .setting-icon{width:38px!important;height:38px!important;flex-basis:38px!important;font-size:17px!important}
+#agentBuildForm .setting-chevron{font-size:17px!important}
+#agentBuildForm .setting-body label{font-size:14px!important;font-weight:400!important;line-height:1.45!important}
+#agentBuildForm .setting-body small,#agentBuildForm .muted{font-size:13px!important;line-height:1.5!important}
+#agentBuildForm input:not([type=color]),#agentBuildForm textarea,#agentBuildForm select{
+ font-size:15px!important;font-weight:400!important;line-height:1.45!important
+}
+#agentBuildForm .design-editor h3{font-size:18px!important;font-weight:500!important}
+#agentBuildForm .design-editor>p{font-size:14px!important;font-weight:400!important}
 </style></body></html>
