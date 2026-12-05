@@ -364,12 +364,17 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   const reset=document.getElementById('resetPanelTheme');
   if(!panel||!trigger||!picker||!reset)return;
   const palettes={
-   aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746'},
-   violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f'},
-   ocean:{accent:'#45d6c5',bg1:'#071b25',bg2:'#10434a'},
-   rose:{accent:'#fb8ca5',bg1:'#211321',bg2:'#47233b'},
-   amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b'},
-   slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a'}
+   aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746',art:['#152a54','#5578f6','#4dd6d0'],shape:'M0 690 C210 540 360 760 570 590 S900 510 1200 650 V900 H0Z'},
+   violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f',art:['#29194f','#a78bfa','#e879f9'],shape:'M0 620 C220 760 360 480 590 620 S930 780 1200 560 V900 H0Z'},
+   ocean:{accent:'#45d6c5',bg1:'#071b25',bg2:'#10434a',art:['#0b3445','#2dd4bf','#60a5fa'],shape:'M0 700 C200 570 390 800 620 630 S940 510 1200 670 V900 H0Z'},
+   rose:{accent:'#fb8ca5',bg1:'#211321',bg2:'#47233b',art:['#48223f','#fb7185','#f0abfc'],shape:'M0 650 C220 500 390 760 620 610 S950 500 1200 640 V900 H0Z'},
+   amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b',art:['#503316','#f59e0b','#fcd34d'],shape:'M0 690 C210 520 390 770 610 600 S930 520 1200 660 V900 H0Z'},
+   slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a',art:['#26384b','#94a3b8','#64748b'],shape:'M0 670 C220 530 390 760 620 610 S930 520 1200 650 V900 H0Z'}
+  };
+  const wallpaper=p=>{
+   const [a,b,d]=p.art;
+   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.bg1}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient><radialGradient id="r"><stop stop-color="${b}" stop-opacity=".78"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}" stop-opacity=".82"/><stop offset=".55" stop-color="${b}" stop-opacity=".46"/><stop offset="1" stop-color="${d}" stop-opacity=".12"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="52"/></filter></defs><rect width="1200" height="900" fill="url(#g)"/><g filter="url(#blur)" opacity=".9"><ellipse cx="180" cy="150" rx="310" ry="230" fill="url(#r)"/><ellipse cx="1000" cy="280" rx="340" ry="270" fill="${d}" opacity=".42"/><ellipse cx="640" cy="760" rx="430" ry="220" fill="${b}" opacity=".32"/></g><path d="${p.shape}" fill="url(#w)" opacity=".78"/><path d="M0 760 Q260 650 480 760 T960 735 T1200 700 V900 H0Z" fill="${d}" opacity=".10"/><g fill="none" stroke="#fff" stroke-opacity=".10"><path d="M-40 230 Q300 80 610 240 T1240 180"/><path d="M-30 270 Q300 120 610 280 T1230 220"/></g></svg>`;
+   return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
   };
   const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',')};
   const safeRead=()=>{try{return JSON.parse(localStorage.getItem('ratnik-panel-theme')||'null')}catch(_){return null}};
@@ -380,6 +385,9 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    root.style.setProperty('--panel-accent-rgb',rgb(accent));
    root.style.setProperty('--panel-bg1',bg1);
    root.style.setProperty('--panel-bg2',bg2);
+   const palette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2);
+   const selected=palette||{bg1,bg2,art:[bg1,accent,bg2],shape:'M0 680 Q300 500 600 680 T1200 650 V900 H0Z'};
+   root.style.setProperty('--panel-wallpaper',wallpaper(selected));
    picker.value=accent;
    document.querySelectorAll('.palette-choice').forEach(b=>b.classList.toggle('active',palettes[b.dataset.palette]?.accent===accent&&palettes[b.dataset.palette]?.bg1===bg1));
    try{localStorage.setItem('ratnik-panel-theme',JSON.stringify({accent,bg1,bg2}))}catch(_){}
@@ -403,7 +411,7 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
 
 <style id="ratnik-liquid-glass-dashboard-v2">
 :root{--panel-radius:24px}
-body{min-height:100vh;background-color:var(--panel-bg1)!important}
+body{min-height:100vh;background-color:var(--panel-bg1)!important;background-image:linear-gradient(180deg,rgba(5,10,22,.24),rgba(5,10,22,.50)),var(--panel-wallpaper)!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 header{min-height:76px;padding:14px clamp(18px,3vw,42px)!important;display:flex;align-items:center;gap:18px}
 header>div{min-width:220px}
 header form{margin-left:auto}
