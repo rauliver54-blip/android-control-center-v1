@@ -1237,4 +1237,24 @@ main>.stats[data-tab-panel="overview"]>article::after{
 }
 main>.stats[data-tab-panel="overview"]>article>*{position:relative;z-index:1}
 </style>
+
+<style id="ratnik-overview-cards-opaque-v18">
+/* У карточек нет просвечивающего слоя или подложки между ними */
+main>.stats[data-tab-panel="overview"]{
+ background:transparent!important;background-image:none!important;
+ border:0!important;box-shadow:none!important;backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;padding:0!important;
+}
+main>.stats[data-tab-panel="overview"]>article{
+ position:relative!important;isolation:isolate!important;overflow:hidden!important;
+ background:#18243a!important;
+ background-image:linear-gradient(145deg,#202f49 0%,#17243a 100%)!important;
+ background-color:#18243a!important;
+ border:1px solid rgba(185,205,232,.18)!important;
+ box-shadow:0 8px 22px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.055)!important;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+main>.stats[data-tab-panel="overview"]>article::before,
+main>.stats[data-tab-panel="overview"]>article::after{content:none!important;display:none!important}
+</style>
 </body></html>
