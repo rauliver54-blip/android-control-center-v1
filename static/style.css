@@ -669,3 +669,41 @@ header.app-sidebar .customize-trigger .nav-icon-svg,
 header.app-sidebar .sidebar-support .nav-icon-svg{color:#cbd5f1!important}
 header.app-sidebar .main-tab.active,
 header.app-sidebar .main-tab.active .nav-icon-svg{color:#fff!important}
+
+
+/* Theme-adaptive typography for RATNIK navigation */
+header.app-sidebar,
+header.app-sidebar .sidebar-brand,
+header.app-sidebar .sidebar-brand b,
+header.app-sidebar .sidebar-brand small,
+header.app-sidebar .main-tab,
+header.app-sidebar .customize-trigger,
+header.app-sidebar .sidebar-support,
+header.app-sidebar .sidebar-version,
+header.app-sidebar .sidebar-version strong,
+header.app-sidebar .sidebar-logout{
+ color:var(--panel-text,#F7F9FF)!important;
+ font-family:Inter,"Segoe UI",-apple-system,BlinkMacSystemFont,ui-sans-serif,system-ui,sans-serif!important;
+ letter-spacing:.005em;
+}
+header.app-sidebar .sidebar-brand b{font-size:17px!important;font-weight:750!important;letter-spacing:.09em!important}
+header.app-sidebar .sidebar-brand small{font-size:12px!important;font-weight:500!important;color:var(--panel-muted,#D5DFF0)!important}
+header.app-sidebar .main-tab,
+header.app-sidebar .customize-trigger,
+header.app-sidebar .sidebar-support,
+header.app-sidebar .sidebar-logout{
+ font-size:14px!important;font-weight:650!important;line-height:1.35!important;
+}
+header.app-sidebar .main-tab{color:var(--panel-text,#F7F9FF)!important}
+header.app-sidebar .main-tab.active{color:var(--panel-text,#F7F9FF)!important}
+header.app-sidebar .main-tab .nav-icon-svg,
+header.app-sidebar .customize-trigger .nav-icon-svg,
+header.app-sidebar .sidebar-support .nav-icon-svg,
+header.app-sidebar .sidebar-logout .nav-icon-svg{
+ color:var(--panel-icon,var(--panel-text,#F7F9FF))!important;
+}
+header.app-sidebar .sidebar-version{font-size:12px!important;color:var(--panel-muted,#D5DFF0)!important}
+header.app-sidebar .sidebar-version strong{font-size:13px!important}
+@media(min-width:761px){
+ header.app-sidebar .main-tab{min-height:49px!important;height:49px!important}
+}
