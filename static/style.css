@@ -547,3 +547,125 @@ body.sidebar-collapsed .sidebar-logout>span{display:flex!important;font-size:0!i
  body.sidebar-collapsed .sidebar-brand .sidebar-logo{position:static!important}
  body.sidebar-collapsed .sidebar-collapse{right:0!important;top:0!important}
 }
+
+
+/* RATNIK sidebar: deterministic collapse geometry and clean labels */
+:root{--panel-sidebar-expanded:244px;--panel-sidebar-collapsed:76px}
+@media(min-width:761px){
+ body{--panel-sidebar:var(--panel-sidebar-expanded)!important}
+ body.sidebar-collapsed{--panel-sidebar:var(--panel-sidebar-collapsed)!important}
+ header.app-sidebar{
+  position:fixed!important;left:0!important;top:0!important;bottom:0!important;
+  width:var(--panel-sidebar)!important;min-width:var(--panel-sidebar)!important;
+  max-width:var(--panel-sidebar)!important;height:100vh!important;
+  box-sizing:border-box!important;overflow-x:hidden!important;
+  transition:width .22s ease,min-width .22s ease,padding .22s ease!important;
+ }
+ main{
+  width:auto!important;max-width:none!important;
+  margin-left:var(--panel-sidebar)!important;
+  transition:margin-left .22s ease!important;
+ }
+ header.app-sidebar .sidebar-brand{
+  width:100%!important;min-width:0!important;height:62px!important;
+  min-height:62px!important;display:flex!important;align-items:center!important;
+  justify-content:flex-start!important;gap:10px!important;
+  position:relative!important;padding:0 42px 12px 2px!important;
+  box-sizing:border-box!important;
+ }
+ header.app-sidebar .sidebar-brand>span:not(.sidebar-logo){display:block!important;min-width:0!important}
+ header.app-sidebar .sidebar-collapse{
+  position:absolute!important;right:2px!important;top:5px!important;
+  margin:0!important;width:30px!important;height:30px!important;
+  min-width:30px!important;padding:0!important;display:grid!important;
+  place-items:center!important;line-height:1!important;font-size:21px!important;
+  transform:none!important;border-radius:9px!important;
+ }
+ header.app-sidebar .main-tabs{width:100%!important;display:flex!important;align-items:stretch!important}
+ header.app-sidebar .main-tab{
+  width:100%!important;min-width:0!important;height:46px!important;
+  min-height:46px!important;display:flex!important;align-items:center!important;
+  justify-content:flex-start!important;gap:12px!important;
+  padding:0 12px!important;white-space:nowrap!important;overflow:hidden!important;
+  transform:none!important;
+ }
+ header.app-sidebar .main-tab>span{display:inline!important;opacity:1!important;visibility:visible!important}
+ header.app-sidebar .main-tab .nav-icon-svg{
+  display:block!important;width:21px!important;height:21px!important;
+  min-width:21px!important;flex:0 0 21px!important;margin:0!important;
+ }
+ body.sidebar-collapsed header.app-sidebar{
+  width:76px!important;min-width:76px!important;max-width:76px!important;
+  padding:16px 10px!important;align-items:center!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .sidebar-brand{
+  width:56px!important;min-width:56px!important;height:48px!important;
+  min-height:48px!important;display:flex!important;justify-content:center!important;
+  align-items:center!important;padding:0!important;margin:0 0 12px!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .sidebar-brand>span{display:none!important}
+ body.sidebar-collapsed header.app-sidebar .sidebar-collapse{
+  position:relative!important;inset:auto!important;display:grid!important;
+  width:38px!important;height:38px!important;min-width:38px!important;
+  margin:0!important;padding:0!important;font-size:22px!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .main-tabs{
+  width:56px!important;min-width:56px!important;align-items:center!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .main-tab{
+  width:56px!important;min-width:56px!important;height:48px!important;
+  min-height:48px!important;padding:0!important;margin:0!important;
+  display:grid!important;grid-template-columns:1fr!important;
+  place-items:center!important;justify-content:center!important;gap:0!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .main-tab>span{display:none!important}
+ body.sidebar-collapsed header.app-sidebar .main-tab .nav-icon-svg{
+  width:23px!important;height:23px!important;min-width:23px!important;
+  flex:none!important;margin:0!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary,
+ body.sidebar-collapsed .sidebar-footer{
+  width:56px!important;min-width:56px!important;align-self:center!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary .customize-trigger,
+ body.sidebar-collapsed .sidebar-secondary .sidebar-support,
+ body.sidebar-collapsed .sidebar-logout{
+  width:56px!important;min-width:56px!important;height:46px!important;
+  min-height:46px!important;padding:0!important;display:grid!important;
+  place-items:center!important;justify-content:center!important;gap:0!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary .customize-trigger>span,
+ body.sidebar-collapsed .sidebar-support>span,
+ body.sidebar-collapsed .sidebar-logout>span{
+  display:none!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary .nav-icon-svg,
+ body.sidebar-collapsed .sidebar-support .nav-icon-svg,
+ body.sidebar-collapsed .sidebar-logout .nav-icon-svg{
+  width:21px!important;height:21px!important;min-width:21px!important;
+  margin:0!important;flex:none!important;
+ }
+ body.sidebar-collapsed .sidebar-version{display:none!important}
+ body.sidebar-collapsed .sidebar-footer{margin-top:auto!important}
+}
+@media(max-width:760px){
+ header.app-sidebar{width:100%!important;min-width:0!important;max-width:none!important}
+ body.sidebar-collapsed header.app-sidebar{width:100%!important;min-width:0!important;max-width:none!important}
+}
+header.app-sidebar .main-tab::before,
+header.app-sidebar .main-tab::after,
+header.app-sidebar .main-tab .nav-dot,
+header.app-sidebar .main-tab .tab-dot{content:none!important;display:none!important}
+header.app-sidebar,header.app-sidebar .sidebar-brand,
+header.app-sidebar .main-tab,header.app-sidebar .customize-trigger,
+header.app-sidebar .sidebar-support,header.app-sidebar .sidebar-version,
+header.app-sidebar .sidebar-logout{
+ color:#f1f4ff!important;
+}
+header.app-sidebar .sidebar-brand small,
+header.app-sidebar .sidebar-version{color:#c5cee2!important}
+header.app-sidebar .main-tab .nav-icon-svg,
+header.app-sidebar .customize-trigger .nav-icon-svg,
+header.app-sidebar .sidebar-support .nav-icon-svg{color:#cbd5f1!important}
+header.app-sidebar .main-tab.active,
+header.app-sidebar .main-tab.active .nav-icon-svg{color:#fff!important}
