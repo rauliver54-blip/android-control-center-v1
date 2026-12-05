@@ -707,3 +707,19 @@ header.app-sidebar .sidebar-version strong{font-size:13px!important}
 @media(min-width:761px){
  header.app-sidebar .main-tab{min-height:49px!important;height:49px!important}
 }
+
+
+/* User-requested fixed black typography in the RATNIK sidebar */
+header.app-sidebar,
+header.app-sidebar .sidebar-brand,
+header.app-sidebar .sidebar-brand b,
+header.app-sidebar .sidebar-brand small,
+header.app-sidebar .main-tab,
+header.app-sidebar .main-tab.active,
+header.app-sidebar .customize-trigger,
+header.app-sidebar .sidebar-support,
+header.app-sidebar .sidebar-version,
+header.app-sidebar .sidebar-version strong,
+header.app-sidebar .sidebar-logout{
+ color:#000000!important;
+}
