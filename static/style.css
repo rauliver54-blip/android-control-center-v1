@@ -709,17 +709,88 @@ header.app-sidebar .sidebar-version strong{font-size:13px!important}
 }
 
 
-/* User-requested fixed black typography in the RATNIK sidebar */
+
+
+
+/* RATNIK: adaptive sidebar contrast follows the selected palette. */
+header.app-sidebar{
+ background:linear-gradient(180deg,
+  color-mix(in srgb,var(--panel-bg1,#080d1b) 94%,white),
+  color-mix(in srgb,var(--panel-bg2,#111a31) 94%,white))!important;
+}
 header.app-sidebar,
 header.app-sidebar .sidebar-brand,
 header.app-sidebar .sidebar-brand b,
-header.app-sidebar .sidebar-brand small,
 header.app-sidebar .main-tab,
-header.app-sidebar .main-tab.active,
 header.app-sidebar .customize-trigger,
 header.app-sidebar .sidebar-support,
 header.app-sidebar .sidebar-version,
 header.app-sidebar .sidebar-version strong,
 header.app-sidebar .sidebar-logout{
- color:#000000!important;
+ color:var(--panel-text,#F7F9FF)!important;
+}
+header.app-sidebar .sidebar-brand small,
+header.app-sidebar .sidebar-version{color:var(--panel-muted,#D5DFF0)!important}
+header.app-sidebar .main-tab .nav-icon-svg,
+header.app-sidebar .customize-trigger .nav-icon-svg,
+header.app-sidebar .sidebar-support .nav-icon-svg,
+header.app-sidebar .sidebar-logout .nav-icon-svg{color:var(--panel-icon,#EAF0FF)!important}
+header.app-sidebar .main-tab.active,
+header.app-sidebar .main-tab.active .nav-icon-svg{color:var(--panel-text,#F7F9FF)!important}
+
+/* Mobile layout: stack content instead of allowing narrow columns to collide. */
+@media(max-width:760px){
+ html,body{width:100%;max-width:100%;overflow-x:hidden!important}
+ body{min-width:0!important}
+ header.app-sidebar{
+  position:relative!important;inset:auto!important;left:auto!important;top:auto!important;bottom:auto!important;
+  width:100%!important;min-width:0!important;max-width:100%!important;height:auto!important;min-height:0!important;
+  max-height:none!important;box-sizing:border-box!important;overflow:visible!important;
+  padding:14px 14px 12px!important;gap:12px!important;
+ }
+ header.app-sidebar .sidebar-brand{width:100%!important;min-width:0!important;max-width:100%!important}
+ header.app-sidebar .main-tabs{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  width:100%!important;min-width:0!important;gap:7px!important;
+ }
+ header.app-sidebar .main-tab{
+  width:100%!important;min-width:0!important;max-width:100%!important;
+  min-height:44px!important;height:auto!important;padding:10px!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+ }
+ header.app-sidebar .sidebar-secondary,
+ header.app-sidebar .sidebar-footer{width:100%!important;min-width:0!important;max-width:100%!important}
+ header.app-sidebar .sidebar-secondary{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ header.app-sidebar .sidebar-footer{margin-top:0!important}
+ main{
+  width:100%!important;max-width:100%!important;min-width:0!important;
+  margin:0!important;padding:16px 12px 30px!important;box-sizing:border-box!important;
+ }
+ main>*{min-width:0!important;max-width:100%!important}
+ .stats,.grid,.device-metrics,.permission-grid,.feature-grid,
+ .app-inventory-grid,.design-colors,.build-config-grid{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;min-width:0!important;gap:10px!important;
+ }
+ .stats article,.panel,.design-editor,.builder-setting,
+ .device-metrics article,.permission-item,.feature-grid article,
+ .inventory-app,.notification-item{min-width:0!important;max-width:100%!important}
+ #agentBuildForm{
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:100%!important;min-width:0!important;gap:14px!important;
+ }
+ #agentBuildForm>*{width:100%!important;max-width:100%!important;min-width:0!important}
+ #agentBuildForm>#builderSettings{order:1!important}
+ #agentBuildForm>.design-editor{order:2!important;position:relative!important;inset:auto!important;top:auto!important;max-width:100%!important}
+ #agentBuildForm .motion-stage{width:100%!important;max-width:100%!important;min-width:0!important;overflow:hidden!important}
+ #agentBuildForm #agentDesignPreview{width:min(100%,340px)!important;max-width:100%!important;min-width:0!important;margin-inline:auto!important}
+ .device-heading,.notification-meta,.build-meta{align-items:flex-start!important;flex-wrap:wrap!important}
+ .device-details{grid-template-columns:minmax(0,1fr)!important}
+ .tablewrap{width:100%!important;max-width:100%!important;overflow-x:auto!important}
+}
+@media(max-width:390px){
+ header.app-sidebar .main-tabs{grid-template-columns:minmax(0,1fr)!important}
+ header.app-sidebar .sidebar-secondary{grid-template-columns:minmax(0,1fr)!important}
+ main{padding-left:10px!important;padding-right:10px!important}
+ .stats article,.panel,.design-editor{padding:13px!important}
 }
