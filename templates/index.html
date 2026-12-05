@@ -1,4 +1,19 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form></header><main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form><button type="button" class="customize-trigger" id="openPanelCustomizer" aria-expanded="false" aria-controls="panelCustomizer"><span aria-hidden="true">◐</span> Кастомизация</button></header>
+<aside class="panel-customizer" id="panelCustomizer" hidden aria-label="Кастомизация панели">
+ <div class="customizer-head"><div><strong>Оформление панели</strong><small>Liquid Glass · цветовая тема</small></div><button type="button" class="ghost small" id="closePanelCustomizer" aria-label="Закрыть">✕</button></div>
+ <div class="customizer-label">Готовые палитры</div>
+ <div class="palette-grid">
+  <button type="button" class="palette-choice" data-palette="aurora"><i style="--sw1:#10213b;--sw2:#5578f6"></i><span>Аврора</span></button>
+  <button type="button" class="palette-choice" data-palette="violet"><i style="--sw1:#21183b;--sw2:#a78bfa"></i><span>Фиолетовая</span></button>
+  <button type="button" class="palette-choice" data-palette="ocean"><i style="--sw1:#0b2630;--sw2:#2dd4bf"></i><span>Океан</span></button>
+  <button type="button" class="palette-choice" data-palette="rose"><i style="--sw1:#321d32;--sw2:#fb7185"></i><span>Розовая</span></button>
+  <button type="button" class="palette-choice" data-palette="amber"><i style="--sw1:#302515;--sw2:#f59e0b"></i><span>Янтарная</span></button>
+  <button type="button" class="palette-choice" data-palette="slate"><i style="--sw1:#1b2635;--sw2:#94a3b8"></i><span>Графит</span></button>
+ </div>
+ <div class="customizer-label">Свой цвет акцента</div>
+ <label class="accent-picker">Цвет кнопок и подсветки<input type="color" id="panelAccentPicker" value="#7895ff"></label>
+ <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
+</aside><main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
 <button type="button" class="main-tab active" data-tab="overview" role="tab" aria-selected="true">Обзор</button>
 <button type="button" class="main-tab" data-tab="projects" role="tab" aria-selected="false">Проекты</button>
 <button type="button" class="main-tab" data-tab="builder" role="tab" aria-selected="false">Создание APK</button>
@@ -320,4 +335,36 @@ form?.addEventListener('invalid',e=>{const details=e.target.closest('details');i
  #agentBuildForm .builder-setting>summary{padding:9px;gap:8px}
 }
 </style>
+ 
+<style id="ratnik-liquid-glass-panel">
+:root{--panel-accent:#7895ff;--panel-accent-rgb:120,149,255;--panel-bg1:#081321;--panel-bg2:#172746;--glass:rgba(21,34,57,.64);--glass-line:rgba(220,232,255,.17);--glass-shadow:0 18px 55px rgba(0,0,0,.24)}
+body{background:radial-gradient(ellipse at 12% 4%,color-mix(in srgb,var(--panel-accent) 27%,transparent),transparent 38%),radial-gradient(ellipse at 88% 22%,rgba(34,211,238,.13),transparent 34%),linear-gradient(135deg,var(--panel-bg1),var(--panel-bg2) 58%,#080f1c)!important;background-attachment:fixed!important}
+header{position:sticky;top:0;z-index:40;gap:14px;flex-wrap:wrap;background:rgba(9,17,31,.62)!important;border-bottom:1px solid var(--glass-line)!important;backdrop-filter:blur(28px) saturate(165%);-webkit-backdrop-filter:blur(28px) saturate(165%);box-shadow:0 8px 32px #0002}
+header>div b{letter-spacing:.08em}header>div small{opacity:.8}
+main .panel,main .stats article,.main-tabs,.builder-setting,.design-editor,.notification-item,.device-metrics article,.permission-item,.feature-grid article{background:var(--glass)!important;border:1px solid var(--glass-line)!important;box-shadow:var(--glass-shadow),inset 0 1px 0 rgba(255,255,255,.07)!important;backdrop-filter:blur(24px) saturate(155%);-webkit-backdrop-filter:blur(24px) saturate(155%)}
+main .panel,main .stats article{border-radius:22px!important}
+.main-tabs{border-radius:18px!important;background:rgba(12,22,39,.62)!important}
+.main-tab.active,button:not(.ghost):not(.palette-choice):not(.customizer-reset){background:linear-gradient(135deg,var(--panel-accent),color-mix(in srgb,var(--panel-accent) 62%,#6de3ef))!important;box-shadow:0 8px 24px rgba(var(--panel-accent-rgb),.25)}
+button{transition:transform .2s,filter .2s,box-shadow .2s}button:hover{filter:brightness(1.08)}
+input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;border:1px solid rgba(210,225,255,.2)!important;border-radius:12px!important}
+.builder-setting{border-radius:17px!important}.builder-setting>summary{min-height:68px}
+.customize-trigger{margin-left:auto;display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(220,232,255,.28)!important;border-radius:999px!important;padding:10px 16px!important;background:rgba(255,255,255,.12)!important;color:#f5f7ff!important;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 #fff3,0 8px 24px #0002!important;white-space:nowrap}
+.customize-trigger span{font-size:18px}
+.panel-customizer{position:fixed;z-index:100;top:82px;right:max(18px,calc((100vw - 1100px)/2));width:min(360px,calc(100vw - 28px));padding:18px;border-radius:24px;background:rgba(15,25,44,.84);border:1px solid rgba(230,238,255,.22);box-shadow:0 24px 80px #0008,inset 0 1px 0 #fff2;backdrop-filter:blur(32px) saturate(180%);-webkit-backdrop-filter:blur(32px) saturate(180%);color:#f4f7ff}
+.panel-customizer[hidden]{display:none!important}.customizer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.customizer-head strong,.customizer-head small{display:block}.customizer-head small{font-size:11px;opacity:.65;margin-top:4px}.customizer-label{font-size:12px;font-weight:700;opacity:.72;margin:14px 0 9px}.palette-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.palette-choice{min-width:0;display:grid;gap:7px;justify-items:start;padding:8px!important;border-radius:13px!important;border:1px solid #ffffff20!important;background:#ffffff0c!important;color:#f5f7ff!important;text-align:left;font-size:11px}.palette-choice i{display:block;width:100%;height:30px;border-radius:8px;background:linear-gradient(120deg,var(--sw1),var(--sw2));box-shadow:inset 0 1px 0 #ffffff50}.palette-choice.active{outline:2px solid var(--panel-accent);outline-offset:1px}.accent-picker{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#ffffff0c;color:#eef3ff!important;font-size:12px}.accent-picker input{width:48px;height:34px;padding:3px!important;cursor:pointer}.customizer-reset{width:100%;margin-top:14px;border:1px solid #ffffff24!important;border-radius:12px!important;background:#ffffff12!important;color:#f5f7ff!important}
+@media(max-width:600px){header{padding:14px!important;align-items:center}header>div{max-width:calc(100% - 145px)}header>div b{font-size:12px}header>div small{font-size:10px}.customize-trigger{font-size:12px;padding:9px 11px!important}.panel-customizer{top:72px;right:12px}main{padding:0 12px!important}.main-tabs{top:auto}}
+</style>
+<script id="ratnik-liquid-glass-customizer">
+(()=>{const panel=document.getElementById('panelCustomizer'),open=document.getElementById('openPanelCustomizer'),close=document.getElementById('closePanelCustomizer'),picker=document.getElementById('panelAccentPicker');if(!panel||!open)return;
+const palettes={aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746},violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f'},ocean:{accent:'#45d6c5',bg1:'#071b25',bg2:'#10434a'},rose:{accent:'#fb8ca5',bg1:'#211321',bg2:'#47233b'},amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b'},slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a'}};
+function apply(accent,bg1,bg2){const root=document.documentElement;root.style.setProperty('--panel-accent',accent);root.style.setProperty('--panel-accent-rgb',hexRgb(accent));root.style.setProperty('--panel-bg1',bg1);root.style.setProperty('--panel-bg2',bg2);picker.value=accent;localStorage.setItem('ratnik-panel-theme',JSON.stringify({accent,bg1,bg2}));document.querySelectorAll('.palette-choice').forEach(b=>b.classList.toggle('active',palettes[b.dataset.palette]?.accent===accent&&palettes[b.dataset.palette]?.bg1===bg1));}
+function hexRgb(h){const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',');}
+function toggle(show){panel.hidden=!show;open.setAttribute('aria-expanded',String(show));}
+open.addEventListener('click',()=>toggle(panel.hidden));close.addEventListener('click',()=>toggle(false));document.addEventListener('keydown',e=>{if(e.key==='Escape')toggle(false)});document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!open.contains(e.target))toggle(false)});
+document.querySelectorAll('.palette-choice').forEach(b=>b.addEventListener('click',()=>{const p=palettes[b.dataset.palette];if(p)apply(p.accent,p.bg1,p.bg2)}));
+picker.addEventListener('input',()=>{const current=JSON.parse(localStorage.getItem('ratnik-panel-theme')||'{}');apply(picker.value,current.bg1||palettes.aurora.bg1,current.bg2||palettes.aurora.bg2)});
+document.getElementById('resetPanelTheme').addEventListener('click',()=>apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2));
+try{const saved=JSON.parse(localStorage.getItem('ratnik-panel-theme')||'null');if(saved&&/^#[0-9a-f]{6}$/i.test(saved.accent)&&saved.bg1&&saved.bg2)apply(saved.accent,saved.bg1,saved.bg2);else apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2)}catch(e){apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2)}
+})();
+</script>
 </body></html>
