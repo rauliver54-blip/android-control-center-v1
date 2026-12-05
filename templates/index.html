@@ -89,8 +89,8 @@
 <div class="preview-top-controls"><button type="button" class="preview-pill" id="previewThemeToggle" aria-label="Сменить тему">☾ Тема</button><button type="button" class="preview-pill" id="previewLanguageToggle">RU</button></div>
 <div class="preview-brand"><span id="previewAvatar" style="display:inline-flex;width:42px;height:42px;border-radius:12px;align-items:center;justify-content:center;vertical-align:middle;margin-right:10px;background:#5578F6;color:white;font-weight:700">R</span> <span id="previewBrandText">{{ build_settings.brand_text if build_settings and build_settings.brand_text else 'RATNIK / SECURE DEVICE' }}</span></div>
 <div class="preview-card"><div class="preview-title" id="previewScreenTitle">Ратник</div><p id="previewScreenDescription">Управление устройством начинается с вашей учётной записи.</p>
-<div class="preview-input" id="previewPhone">Номер телефона</div><div class="preview-input" id="previewPassword">Пароль · минимум 8 символов</div>
-<div class="preview-button" id="previewSubmit">Создать аккаунт</div><div class="preview-switch" id="previewSwitch">У меня уже есть аккаунт</div></div>
+<input class="preview-input" id="previewPhone" type="tel" placeholder="Номер телефона" autocomplete="off"><input class="preview-input" id="previewPassword" type="password" placeholder="Пароль · минимум 8 символов" autocomplete="off">
+<button type="button" class="preview-button" id="previewSubmit">Создать аккаунт</button><button type="button" class="preview-switch" id="previewSwitch">У меня уже есть аккаунт</button></div>
 <a class="preview-support" id="previewSupport" href="https://t.me/kiuuuyn" target="_blank" rel="noopener">Поддержка ↗</a>
 </div></div>
 <p class="muted">Предпросмотр приблизительный. Шрифт и выбранные цвета применяются к экрану регистрации и входа.</p>
@@ -165,10 +165,10 @@
   preview.querySelector('#previewBrandText').textContent=previewEnglish?document.getElementById('agentBrandTextEn').value:brandText.value;
   preview.querySelector('#previewScreenTitle').textContent=previewEnglish?document.getElementById('agentScreenTitleEn').value:screenTitle.value;
   preview.querySelector('#previewScreenDescription').textContent=previewEnglish?document.getElementById('agentScreenDescriptionEn').value:screenDescription.value;
-  document.getElementById('previewPhone').textContent=previewEnglish?'Phone number':'Номер телефона';
-  document.getElementById('previewPassword').textContent=previewEnglish?'Password · at least 8 characters':'Пароль · минимум 8 символов';
-  document.getElementById('previewSubmit').textContent=previewEnglish?'Create account':'Создать аккаунт';
-  document.getElementById('previewSwitch').textContent=previewEnglish?'I already have an account':'У меня уже есть аккаунт';
+  document.getElementById('previewPhone').placeholder=previewEnglish?'Phone number':'Номер телефона';
+  document.getElementById('previewPassword').placeholder=previewEnglish?'Password · at least 8 characters':'Пароль · минимум 8 символов';
+  document.getElementById('previewSubmit').textContent=previewEnglish?(previewLogin?'Sign in':'Create account'):(previewLogin?'Войти':'Создать аккаунт');
+  document.getElementById('previewSwitch').textContent=previewEnglish?(previewLogin?'Create an account':'I already have an account'):(previewLogin?'Создать аккаунт':'У меня уже есть аккаунт');
   document.getElementById('previewSupport').textContent=previewEnglish?'Support ↗':'Поддержка ↗';
   document.getElementById('previewSupport').setAttribute('aria-label',previewEnglish?'Open support in Telegram':'Открыть поддержку в Telegram');
  }
@@ -922,4 +922,111 @@ header .main-tabs{flex:1 1 auto!important;min-width:0!important}
  #agentBuildForm>#builderSettings{grid-template-columns:minmax(0,1fr)!important}
 }
 </style>
+
+<style id="ratnik-refined-glass-all-sections-v12">
+:root{--rg-surface:rgba(17,27,44,.68);--rg-surface-2:rgba(22,34,54,.72);--rg-border:rgba(206,220,242,.13);--rg-text:#e8edf6;--rg-muted:#aab7ca}
+body{
+ color:var(--rg-text)!important;
+ background-image:
+  linear-gradient(180deg,rgba(7,12,21,.48),rgba(7,12,21,.68)),
+  radial-gradient(ellipse at 14% 5%,rgba(var(--panel-accent-rgb),.12),transparent 42%),
+  radial-gradient(ellipse at 86% 26%,rgba(91,130,170,.08),transparent 38%),
+  var(--panel-wallpaper)!important;
+}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:rgba(5,10,18,.12)}
+main .panel,main .stats article,main [data-tab-panel],.build-status,
+#agentBuildForm .design-editor,.builder-setting,.ratnik-showcase,
+.device-card,.project-card,.log-card,.connection-chart,.tablewrap,
+.notification-item,.device-metrics article,.permission-item,.feature-grid article,
+main .card,main .tile,main .list-item{
+ background:linear-gradient(145deg,rgba(27,40,61,.78),rgba(14,24,40,.72))!important;
+ border:1px solid var(--rg-border)!important;
+ box-shadow:0 16px 42px rgba(0,0,0,.20),inset 0 1px 0 rgba(235,242,255,.055)!important;
+ backdrop-filter:blur(22px) saturate(112%)!important;
+ -webkit-backdrop-filter:blur(22px) saturate(112%)!important;
+ color:var(--rg-text)!important;
+}
+main .panel h1,main .panel h2,main .panel h3,main label,
+main [data-tab-panel] strong,main [data-tab-panel] td{color:var(--rg-text)!important}
+main .muted,main small,main .hint,main [data-tab-panel] p{color:var(--rg-muted)!important}
+input:not([type=color]),textarea,select{
+ background:rgba(7,14,25,.58)!important;color:#e9eef7!important;
+ border:1px solid rgba(192,208,232,.17)!important
+}
+button:not(.palette-choice):not(.preview-pill):not(.preview-support):not(.preview-switch){
+ filter:saturate(.82)
+}
+#agentBuildForm>#builderSettings{
+ display:flex!important;align-items:flex-start!important;gap:12px!important;
+}
+#agentBuildForm .builder-settings-column{
+ display:flex!important;flex:1 1 0!important;min-width:0!important;
+ flex-direction:column!important;gap:10px!important;align-self:flex-start!important
+}
+#agentBuildForm .builder-setting{width:100%!important;margin:0!important;align-self:flex-start!important}
+#agentBuildForm .builder-setting[open]{background:linear-gradient(145deg,rgba(31,47,70,.88),rgba(17,29,47,.84))!important}
+#agentBuildForm .design-editor{background:linear-gradient(145deg,rgba(24,37,57,.86),rgba(13,23,39,.82))!important}
+#agentBuildForm #agentDesignPreview{cursor:default;transform-origin:center center}
+#agentBuildForm .preview-input{
+ display:block;width:100%;box-sizing:border-box;margin:10px 0;
+ border-radius:12px;padding:13px 14px;font:inherit;font-size:13px;
+}
+#agentBuildForm .preview-button{
+ display:block;width:100%;border:0;cursor:pointer;color:#fff;
+ font:inherit;font-size:14px;font-weight:600;
+}
+#agentBuildForm .preview-switch{
+ display:block;width:100%;border:0;background:transparent!important;
+ box-shadow:none!important;color:inherit!important;cursor:pointer;
+ font:inherit;font-size:12px;text-align:center;padding:8px 4px;
+}
+#agentBuildForm .preview-button:focus-visible,
+#agentBuildForm .preview-switch:focus-visible,
+#agentBuildForm .preview-pill:focus-visible,
+#agentBuildForm .preview-input:focus-visible{outline:2px solid var(--panel-accent);outline-offset:3px}
+@media(max-width:760px){#agentBuildForm>#builderSettings{flex-direction:column!important}#agentBuildForm .builder-settings-column{width:100%!important}}
+</style>
+<script id="ratnik-builder-columns-and-preview-interactions-v12">
+(()=>{
+ const root=document.getElementById('builderSettings');
+ if(root&&!root.dataset.columnsReady){
+  const cards=[...root.querySelectorAll(':scope > .builder-setting')];
+  const left=document.createElement('div'),right=document.createElement('div');
+  left.className=right.className='builder-settings-column';
+  left.id='builderSettingsLeft';right.id='builderSettingsRight';
+  cards.forEach((card,index)=>(index%2===0?left:right).appendChild(card));
+  root.replaceChildren(left,right);root.dataset.columnsReady='1';
+ }
+ const preview=document.getElementById('agentDesignPreview');
+ if(!preview||preview.dataset.interactionsReady)return;
+ preview.dataset.interactionsReady='1';
+ let login=false;
+ const submit=document.getElementById('previewSubmit');
+ const swap=document.getElementById('previewSwitch');
+ const phone=document.getElementById('previewPhone');
+ const password=document.getElementById('previewPassword');
+ const getEnglish=()=>document.getElementById('previewLanguageToggle')?.textContent.trim()==='EN';
+ const refresh=()=>{
+  const en=getEnglish();
+  submit.textContent=en?(login?'Sign in':'Create account'):(login?'Войти':'Создать аккаунт');
+  swap.textContent=en?(login?'Create an account':'I already have an account'):(login?'Создать аккаунт':'У меня уже есть аккаунт');
+  phone.placeholder=en?'Phone number':'Номер телефона';
+  password.placeholder=en?'Password · at least 8 characters':'Пароль · минимум 8 символов';
+ };
+ swap?.addEventListener('click',()=>{login=!login;refresh();});
+ submit?.addEventListener('click',()=>{
+  const en=getEnglish();
+  if(!phone.value.trim()||!password.value.trim()){
+   ( !phone.value.trim()?phone:password ).focus();
+   submit.textContent=en?'Enter the fields above':'Заполните поля выше';
+   setTimeout(refresh,1500);
+   return;
+  }
+  submit.textContent=en?'Preview only — no account created':'Демонстрация — аккаунт не создаётся';
+  setTimeout(refresh,1800);
+ });
+ const lang=document.getElementById('previewLanguageToggle');
+ lang?.addEventListener('click',()=>setTimeout(refresh,0));
+})();
+</script>
 </body></html>
