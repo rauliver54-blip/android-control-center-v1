@@ -123,6 +123,9 @@
  const imageInput=document.getElementById('agentBackgroundImage');
  const imageStatus=document.getElementById('backgroundImageStatus');
  document.getElementById('clearBackgroundImage').addEventListener('click',()=>{backgroundImageBase64='';imageInput.value='';preview.style.backgroundImage='none';imageStatus.textContent='Будет использован однотонный фон.';});
+ // Preview state must exist before the first render; otherwise the initial
+ // updateTextPreview() hits the temporal dead zone and aborts all listeners.
+ let previewDark=true,previewEnglish=false,previewLogin=false;
  const brandText=document.getElementById('agentBrandText');
  const screenTitle=document.getElementById('agentScreenTitle');
  const screenDescription=document.getElementById('agentScreenDescription');
@@ -157,7 +160,6 @@
  });
  if(backgroundImageBase64){preview.style.backgroundImage='linear-gradient(#10182755,#10182755),url("data:image/jpeg;base64,'+backgroundImageBase64+'")';preview.style.backgroundSize='cover';preview.style.backgroundPosition='center';imageStatus.textContent='Сохранённый фон загружен.';}
  updateTextPreview();
- let previewDark=true,previewEnglish=false;
  const previewTheme=document.getElementById('previewThemeToggle'),previewLang=document.getElementById('previewLanguageToggle');
  function updatePreviewLocale(){
   previewLang.textContent=previewEnglish?'EN':'RU';
@@ -174,6 +176,8 @@
  }
  previewTheme.addEventListener('click',()=>{previewDark=!previewDark;updateDesignPreview();});
  previewLang.addEventListener('click',()=>{previewEnglish=!previewEnglish;updatePreviewLocale();});
+ const previewSwitch=document.getElementById('previewSwitch');
+ previewSwitch.addEventListener('click',()=>{previewLogin=!previewLogin;updatePreviewLocale();});
  function updateDesignPreview(){
   const font=document.getElementById('agentFont').value;
   preview.style.backgroundColor=document.getElementById('agentBackground').value;
