@@ -355,16 +355,14 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
 @media(max-width:600px){header{padding:14px!important;align-items:center}header>div{max-width:calc(100% - 145px)}header>div b{font-size:12px}header>div small{font-size:10px}.customize-trigger{font-size:12px;padding:9px 11px!important}.panel-customizer{top:72px;right:12px}main{padding:0 12px!important}.main-tabs{top:auto}}
 </style>
 <script id="ratnik-liquid-glass-customizer">
-(()=> {
+(()=>{
  const init=()=>{
   const panel=document.getElementById('panelCustomizer');
   const trigger=document.getElementById('openPanelCustomizer');
   const close=document.getElementById('closePanelCustomizer');
   const picker=document.getElementById('panelAccentPicker');
   const reset=document.getElementById('resetPanelTheme');
-  if(!panel||!trigger||!picker||!reset)return;
-  const desktop=()=>window.matchMedia('(min-width:1100px)').matches;
-  panel.hidden=!desktop();
+  if(!panel||!trigger||!close||!picker||!reset)return;
   const palettes={
    aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746',art:['#152a54','#5578f6','#4dd6d0'],shape:'M0 690 C210 540 360 760 570 590 S900 510 1200 650 V900 H0Z'},
    violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f',art:['#29194f','#a78bfa','#e879f9'],shape:'M0 620 C220 760 360 480 590 620 S930 780 1200 560 V900 H0Z'},
@@ -373,14 +371,25 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    amber:{accent:'#f5b94f',bg1:'#21190d',bg2:'#49351b',art:['#503316','#f59e0b','#fcd34d'],shape:'M0 690 C210 520 390 770 610 600 S930 520 1200 660 V900 H0Z'},
    slate:{accent:'#a6b6ca',bg1:'#101923',bg2:'#29384a',art:['#26384b','#94a3b8','#64748b'],shape:'M0 670 C220 530 390 760 620 610 S930 520 1200 650 V900 H0Z'}
   };
+  const wallpaperCache=new Map();
   const wallpaper=p=>{
+   const key=p.bg1+'|'+p.bg2+'|'+p.art.join('|');
+   if(wallpaperCache.has(key))return wallpaperCache.get(key);
    const [a,b,d]=p.art;
-   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${p.bg1}"/><stop offset="1" stop-color="${p.bg2}"/></linearGradient><radialGradient id="r"><stop stop-color="${b}" stop-opacity=".78"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${a}" stop-opacity=".82"/><stop offset=".55" stop-color="${b}" stop-opacity=".46"/><stop offset="1" stop-color="${d}" stop-opacity=".12"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="52"/></filter></defs><rect width="1200" height="900" fill="url(#g)"/><g filter="url(#blur)" opacity=".9"><ellipse cx="180" cy="150" rx="310" ry="230" fill="url(#r)"/><ellipse cx="1000" cy="280" rx="340" ry="270" fill="${d}" opacity=".42"/><ellipse cx="640" cy="760" rx="430" ry="220" fill="${b}" opacity=".32"/></g><path d="${p.shape}" fill="url(#w)" opacity=".78"/><path d="M0 760 Q260 650 480 760 T960 735 T1200 700 V900 H0Z" fill="${d}" opacity=".10"/><g fill="none" stroke="#fff" stroke-opacity=".10"><path d="M-40 230 Q300 80 610 240 T1240 180"/><path d="M-30 270 Q300 120 610 280 T1230 220"/></g></svg>`;
-   return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+p.bg1+'"/><stop offset="1" stop-color="'+p.bg2+'"/></linearGradient><radialGradient id="r"><stop stop-color="'+b+'" stop-opacity=".78"/><stop offset="1" stop-color="'+b+'" stop-opacity="0"/></radialGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+a+'" stop-opacity=".82"/><stop offset=".55" stop-color="'+b+'" stop-opacity=".46"/><stop offset="1" stop-color="'+d+'" stop-opacity=".12"/></linearGradient><filter id="blur"><feGaussianBlur stdDeviation="52"/></filter></defs><rect width="1200" height="900" fill="url(#g)"/><g filter="url(#blur)" opacity=".9"><ellipse cx="180" cy="150" rx="310" ry="230" fill="url(#r)"/><ellipse cx="1000" cy="280" rx="340" ry="270" fill="'+d+'" opacity=".42"/><ellipse cx="640" cy="760" rx="430" ry="220" fill="'+b+'" opacity=".32"/></g><path d="'+p.shape+'" fill="url(#w)" opacity=".78"/><path d="M0 760 Q260 650 480 760 T960 735 T1200 700 V900 H0Z" fill="'+d+'" opacity=".10"/><g fill="none" stroke="#fff" stroke-opacity=".10"><path d="M-40 230 Q300 80 610 240 T1240 180"/><path d="M-30 270 Q300 120 610 280 T1230 220"/></g></svg>';
+   const value='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+   wallpaperCache.set(key,value);return value;
   };
   const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',')};
   const safeRead=()=>{try{return JSON.parse(localStorage.getItem('ratnik-panel-theme')||'null')}catch(_){return null}};
-  const apply=(accent,bg1,bg2)=>{
+  const wash=()=>{
+   const root=document.documentElement;
+   root.classList.remove('theme-wash');
+   void root.offsetWidth;
+   root.classList.add('theme-wash');
+   window.setTimeout(()=>root.classList.remove('theme-wash'),720);
+  };
+  const apply=(accent,bg1,bg2,animate=true)=>{
    if(!/^#[0-9a-f]{6}$/i.test(accent))return;
    const root=document.documentElement;
    root.style.setProperty('--panel-accent',accent);
@@ -393,20 +402,31 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    picker.value=accent;
    document.querySelectorAll('.palette-choice').forEach(b=>b.classList.toggle('active',palettes[b.dataset.palette]?.accent===accent&&palettes[b.dataset.palette]?.bg1===bg1));
    try{localStorage.setItem('ratnik-panel-theme',JSON.stringify({accent,bg1,bg2}))}catch(_){}
+   if(animate)wash();
   };
-  const setOpen=show=>{panel.hidden=!show;trigger.setAttribute('aria-expanded',String(show));trigger.classList.toggle('is-open',show)};
+  const setOpen=show=>{
+   panel.hidden=!show;
+   panel.classList.toggle('customizer-visible',show);
+   trigger.setAttribute('aria-expanded',String(show));
+   trigger.classList.toggle('is-open',show);
+  };
+  setOpen(false);
   trigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(panel.hidden)});
-  close?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(false)});
+  close.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(false)});
   panel.addEventListener('click',e=>e.stopPropagation());
-  document.addEventListener('click',e=>{if(!desktop()&&!panel.hidden&&!panel.contains(e.target)&&!trigger.contains(e.target))setOpen(false)});
-  window.matchMedia('(min-width:1100px)').addEventListener?.('change',e=>{if(e.matches)setOpen(true);else setOpen(false)});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
-  document.querySelectorAll('.palette-choice').forEach(b=>b.addEventListener('click',()=>{const p=palettes[b.dataset.palette];if(p)apply(p.accent,p.bg1,p.bg2)}));
-  picker.addEventListener('input',()=>{const p=safeRead()||palettes.aurora;apply(picker.value,p.bg1||palettes.aurora.bg1,p.bg2||palettes.aurora.bg2)});
-  reset.addEventListener('click',()=>apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2));
+  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!trigger.contains(e.target))setOpen(false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden)setOpen(false)});
+  document.querySelectorAll('.palette-choice').forEach(b=>b.addEventListener('click',()=>{
+   const p=palettes[b.dataset.palette];if(p)apply(p.accent,p.bg1,p.bg2,true);
+  }));
+  picker.addEventListener('input',()=>{
+   const p=safeRead()||palettes.aurora;
+   apply(picker.value,p.bg1||palettes.aurora.bg1,p.bg2||palettes.aurora.bg2,true);
+  });
+  reset.addEventListener('click',()=>apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2,true));
   const saved=safeRead();
-  if(saved&&/^#[0-9a-f]{6}$/i.test(saved.accent)&&saved.bg1&&saved.bg2)apply(saved.accent,saved.bg1,saved.bg2);
-  else apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2);
+  if(saved&&/^#[0-9a-f]{6}$/i.test(saved.accent)&&saved.bg1&&saved.bg2)apply(saved.accent,saved.bg1,saved.bg2,false);
+  else apply(palettes.aurora.accent,palettes.aurora.bg1,palettes.aurora.bg2,false);
  };
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
@@ -591,4 +611,28 @@ table td,table th{border-color:var(--rg-line)!important}
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
 </style>
-</body></html>
+<style id="ratnik-theme-transition-v5">
+/* Smooth theme wash: one lightweight overlay instead of animating every element. */
+html{--theme-ease:520ms cubic-bezier(.22,.72,.18,1)}
+body{transition:background-color var(--theme-ease),color var(--theme-ease)}
+main .panel,main .stats article,.main-tabs,.ratnik-showcase,.panel-customizer,
+.palette-choice,.main-tab,.showcase-screen,.showcase-device,.connection-bar,
+.customize-trigger,input,textarea,select,.ghost,.customizer-reset{
+ transition:background-color var(--theme-ease),background-image var(--theme-ease),
+ border-color var(--theme-ease),box-shadow var(--theme-ease),color var(--theme-ease),
+ filter var(--theme-ease);
+}
+html:after{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:0;
+ background:radial-gradient(ellipse at 50% 35%,rgba(var(--panel-accent-rgb),.22),transparent 68%),
+ linear-gradient(115deg,rgba(var(--panel-accent-rgb),.10),transparent 60%);
+ mix-blend-mode:screen}
+html.theme-wash:after{animation:ratnik-theme-wash 680ms cubic-bezier(.2,.7,.2,1) both}
+@keyframes ratnik-theme-wash{0%{opacity:0}28%{opacity:.72}100%{opacity:0}}
+.ratnik-showcase .panel-customizer[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){
+ body,main .panel,main .stats article,.main-tabs,.ratnik-showcase,.panel-customizer,
+ .palette-choice,.main-tab,.showcase-screen,.showcase-device,.connection-bar,
+ .customize-trigger,input,textarea,select,.ghost,.customizer-reset{transition:none!important}
+ html.theme-wash:after{animation:none!important}
+}
+</style></body></html>
