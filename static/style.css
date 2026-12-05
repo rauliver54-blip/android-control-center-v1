@@ -328,3 +328,86 @@ main{
  main{margin:0!important;padding:18px 14px 32px!important}
  .panel-customizer{left:12px!important;right:12px!important;top:12px!important;width:auto!important;max-width:none!important}
 }
+
+
+/* Collapsible desktop navigation */
+.sidebar-collapse{
+ margin-left:auto!important;flex:0 0 29px;width:29px;height:29px;
+ display:grid;place-items:center;border:1px solid rgba(190,210,245,.18);
+ border-radius:9px;background:rgba(255,255,255,.06);color:#eaf0ff;
+ font-size:22px;line-height:1;cursor:pointer;
+}
+.sidebar-collapse:hover{background:rgba(255,255,255,.13)}
+body.sidebar-collapsed{--panel-sidebar:76px}
+body.sidebar-collapsed header.app-sidebar{padding:22px 10px 16px!important;gap:17px!important}
+body.sidebar-collapsed .sidebar-brand{justify-content:center;padding:4px 0 18px!important;flex-wrap:wrap;gap:8px}
+body.sidebar-collapsed .sidebar-brand>span:not(.sidebar-logo){display:none}
+body.sidebar-collapsed .sidebar-collapse{margin:0 auto!important}
+body.sidebar-collapsed header.app-sidebar .main-tab{justify-content:center!important;gap:0!important;padding:11px 6px!important}
+body.sidebar-collapsed header.app-sidebar .main-tab>span:not(.nav-icon){display:none!important}
+body.sidebar-collapsed header.app-sidebar .main-tab .nav-icon{width:24px;flex-basis:24px;font-size:20px}
+body.sidebar-collapsed .sidebar-secondary{gap:5px}
+body.sidebar-collapsed .sidebar-secondary .customize-trigger,
+body.sidebar-collapsed .sidebar-support{justify-content:center!important;gap:0!important;padding:10px 5px!important;font-size:0!important}
+body.sidebar-collapsed .sidebar-secondary .customize-trigger span,
+body.sidebar-collapsed .sidebar-support span{font-size:18px!important;width:auto!important;flex:0 0 auto!important}
+body.sidebar-collapsed .sidebar-version{display:none}
+body.sidebar-collapsed .sidebar-logout{justify-content:center!important;gap:0!important;padding:10px 5px!important;font-size:0!important}
+body.sidebar-collapsed .sidebar-logout span{font-size:18px!important}
+body.sidebar-collapsed main{margin-left:76px!important}
+body.sidebar-collapsed .panel-customizer{left:92px!important}
+@media(max-width:760px){
+ body.sidebar-collapsed{--panel-sidebar:0px}
+ body.sidebar-collapsed header.app-sidebar{padding:10px 12px!important}
+ body.sidebar-collapsed .sidebar-brand{justify-content:flex-start;flex-wrap:nowrap;padding:0 2px 8px!important}
+ body.sidebar-collapsed .sidebar-brand>span:not(.sidebar-logo){display:grid!important}
+ body.sidebar-collapsed .sidebar-collapse{margin-left:auto!important}
+ body.sidebar-collapsed header.app-sidebar .main-tabs{display:none!important}
+ body.sidebar-collapsed .sidebar-secondary,
+ body.sidebar-collapsed .sidebar-footer{display:none!important}
+ body.sidebar-collapsed main{margin:0!important}
+}
+/* Builder: prevent card overlap and give every column a real min-width */
+#agentBuildForm{grid-template-columns:minmax(0, min(39%, 390px)) minmax(0,1fr)!important;gap:20px!important;align-items:start!important}
+#agentBuildForm>*{min-width:0!important;max-width:100%}
+#agentBuildForm>#builderSettings{min-width:0!important;width:100%!important;display:block!important}
+#builderSettings .builder-settings-columns{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start!important;gap:12px!important;width:100%!important;min-width:0!important}
+#builderSettings .builder-settings-column{display:flex!important;flex-direction:column!important;gap:10px!important;min-width:0!important;width:100%!important}
+#builderSettings .builder-setting{width:100%!important;min-width:0!important;max-width:100%!important;margin:0!important;box-sizing:border-box!important}
+#builderSettings .builder-help-panel{grid-column:1/-1!important;width:100%!important;min-width:0!important;height:auto!important;min-height:0!important;box-sizing:border-box!important;overflow-wrap:anywhere}
+#builderSettings .builder-setting .setting-body,
+#builderSettings .builder-setting label{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}
+#builderSettings input:not([type=checkbox]):not([type=radio]):not([type=color]),
+#builderSettings select,#builderSettings textarea{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+#agentBuildForm>.design-editor{width:100%!important;min-width:0!important;max-width:100%!important;position:sticky;top:18px}
+#agentBuildForm .motion-stage{min-width:0!important;width:100%!important;overflow:hidden}
+#agentBuildForm #agentDesignPreview{width:min(100%,360px)!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+@media(max-width:1100px){
+ #agentBuildForm{grid-template-columns:minmax(0,1fr)!important;grid-template-areas:"preview" "settings" "note" "submit"!important}
+ #agentBuildForm>.design-editor{position:relative!important;top:auto!important}
+}
+@media(max-width:760px){
+ #builderSettings .builder-settings-columns{grid-template-columns:minmax(0,1fr)!important}
+ #builderSettings .builder-help-panel{grid-column:auto!important}
+ #agentBuildForm{display:flex!important;flex-direction:column!important}
+ #agentBuildForm>*{width:100%!important;max-width:100%!important}
+}
+/* Visible layered aurora wallpaper: keep the luminous layers above the base color. */
+body{
+ background-color:#080d1b!important;
+ background-image:
+  radial-gradient(ellipse 65% 48% at 84% 8%,rgba(103,91,226,.30),transparent 72%),
+  radial-gradient(ellipse 55% 52% at 14% 82%,rgba(39,119,205,.27),transparent 70%),
+  radial-gradient(ellipse 42% 34% at 53% 48%,rgba(67,91,172,.13),transparent 76%),
+  var(--panel-wallpaper),
+  linear-gradient(135deg,#080d1b 0%,#111a31 54%,#090f1e 100%)!important;
+ background-attachment:fixed!important;background-repeat:no-repeat!important;background-size:cover!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55;
+ background:
+  radial-gradient(ellipse at 10% 45%,transparent 0 34%,rgba(87,139,255,.18) 34.2%,transparent 35.1%),
+  radial-gradient(ellipse at 90% 70%,transparent 0 38%,rgba(153,105,255,.15) 38.2%,transparent 39.1%);
+ filter:blur(2px);
+}
+body>header,body>main,body>.panel-customizer{position:relative;z-index:1}
