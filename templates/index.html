@@ -804,4 +804,56 @@ table th{color:var(--panel-muted,#D5DFF0)!important}
 }
 #agentBuildForm .design-editor h3{font-size:18px!important;font-weight:500!important}
 #agentBuildForm .design-editor>p{font-size:14px!important;font-weight:400!important}
-</style></body></html>
+</style>
+<style id="ratnik-builder-preview-left-settings-right-v10">
+/* Full-bleed top navigation strip, aligned to the viewport edges. */
+header{
+ width:100vw!important;max-width:none!important;
+ margin-left:calc(50% - 50vw)!important;
+ padding-left:clamp(18px,2.2vw,38px)!important;
+ padding-right:clamp(18px,2.2vw,38px)!important;
+ box-sizing:border-box!important;
+}
+header .main-tabs{flex:1 1 auto!important;min-width:0!important}
+@media(min-width:761px){
+ /* The live phone customization preview is on the left; its controls are on the right. */
+ #agentBuildForm{
+  grid-template-columns:minmax(340px,.82fr) minmax(0,1.18fr)!important;
+  grid-template-areas:"preview settings" "note note" "build build" "status status"!important;
+  align-items:start!important;column-gap:26px!important;row-gap:20px!important;
+ }
+ #agentBuildForm .design-editor{
+  grid-area:preview!important;justify-self:start!important;align-self:start!important;
+  width:min(100%,430px)!important;max-width:430px!important;
+  margin:0!important;padding:18px!important;
+ }
+ #agentBuildForm .motion-stage{
+  min-height:0!important;height:auto!important;display:flex!important;
+  justify-content:flex-start!important;align-items:flex-start!important;
+  padding:12px 0 18px!important;overflow:visible!important;
+ }
+ #agentBuildForm #agentDesignPreview{
+  width:min(100%,360px)!important;max-width:360px!important;
+  min-height:590px!important;margin:0!important;flex:0 0 auto!important;
+ }
+ #agentBuildForm #builderSettings{
+  grid-area:settings!important;width:100%!important;max-width:none!important;
+  justify-self:stretch!important;align-content:start!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ }
+}
+@media(min-width:761px) and (max-width:1050px){
+ #agentBuildForm{grid-template-columns:minmax(300px,.78fr) minmax(0,1.22fr)!important;gap:16px!important}
+ #agentBuildForm #builderSettings{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:760px){
+ header{width:100%!important;margin-left:0!important}
+ #agentBuildForm{grid-template-areas:"preview" "settings" "note" "build" "status"!important}
+ #agentBuildForm .design-editor{justify-self:start!important}
+ #agentBuildForm #builderSettings{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:520px){
+ #agentBuildForm #builderSettings{grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+</body></html>
