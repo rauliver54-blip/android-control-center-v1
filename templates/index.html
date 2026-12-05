@@ -1,4 +1,4 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header class="app-sidebar"><div class="sidebar-brand"><span class="sidebar-logo" aria-hidden="true">R</span><span><b>RATNIK</b><small>Панель управления</small></span></div><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header class="app-sidebar"><div class="sidebar-brand"><span class="sidebar-logo" aria-hidden="true">R</span><span><b>RATNIK</b><small>Панель управления</small></span><button type="button" class="sidebar-collapse" id="sidebarCollapse" aria-label="Свернуть меню" aria-expanded="true" title="Свернуть меню"><span aria-hidden="true">‹</span></button></div><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
 <button type="button" class="main-tab active" data-tab="overview" role="tab" aria-selected="true"><span class="nav-icon" aria-hidden="true">⌂</span><span>Обзор</span></button>
 <button type="button" class="main-tab" data-tab="projects" role="tab" aria-selected="false"><span class="nav-icon" aria-hidden="true">▰</span><span>Проекты</span></button>
 <button type="button" class="main-tab" data-tab="builder" role="tab" aria-selected="false"><span class="nav-icon" aria-hidden="true">⬡</span><span>Создание APK</span></button>
@@ -1354,4 +1354,10 @@ main .panel{padding:22px!important}
 </style>
 
 
-</body></html>
+<script id="ratnik-sidebar-collapse">
+(()=>{const body=document.body,button=document.getElementById('sidebarCollapse');if(!button)return;
+const apply=collapsed=>{body.classList.toggle('sidebar-collapsed',collapsed);button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Развернуть меню':'Свернуть меню');button.title=collapsed?'Развернуть меню':'Свернуть меню';button.querySelector('span').textContent=collapsed?'›':'‹';try{localStorage.setItem('ratnik-sidebar-collapsed',collapsed?'1':'0')}catch(e){}};
+let collapsed=false;try{collapsed=localStorage.getItem('ratnik-sidebar-collapsed')==='1'}catch(e){}apply(collapsed);
+button.addEventListener('click',()=>apply(!body.classList.contains('sidebar-collapsed')));
+})();
+</script></body></html>
