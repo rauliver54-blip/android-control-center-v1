@@ -193,7 +193,8 @@
   }
   preview.style.color=previewDark?document.getElementById('agentText').value:'#19253a';
   const card=preview.querySelector('.preview-card');
-  card.style.background=previewDark?'rgba(255,255,255,.18)':'rgba(255,255,255,.78)';
+  // APK preview uses only APK Builder fields; never inherit RATNIK panel palette.
+  card.style.background=document.getElementById('agentSurface').value;
   card.style.color=previewDark?document.getElementById('agentText').value:'#19253a';
   preview.querySelectorAll('.preview-input').forEach(x=>{x.style.background=previewDark?'rgba(0,0,0,.08)':'rgba(235,241,250,.82)';x.style.color=previewDark?document.getElementById('agentText').value:'#19253a';});
   const button=preview.querySelector('.preview-button');button.style.background=document.getElementById('agentPrimary').value;
@@ -1261,4 +1262,38 @@ main>.stats[data-tab-panel="overview"]>article{
 main>.stats[data-tab-panel="overview"]>article::before,
 main>.stats[data-tab-panel="overview"]>article::after{content:none!important;display:none!important}
 </style>
+
+<style id="ratnik-apk-preview-palette-isolation-v19">
+/* Strictly isolate the APK mockup from the control-panel theme */
+#agentBuildForm #agentDesignPreview{
+ color-scheme:light dark!important;
+ isolation:isolate!important;
+ --panel-accent:initial!important;--panel-accent-rgb:initial!important;
+ --panel-bg1:initial!important;--panel-bg2:initial!important;
+ --glass:initial!important;--glass-line:initial!important;
+ --glass-shadow:initial!important;
+ background-color:#101827;
+}
+#agentBuildForm #agentDesignPreview,
+#agentBuildForm #agentDesignPreview *{
+ accent-color:initial;
+}
+#agentBuildForm #agentDesignPreview .preview-card{
+ background-color:var(--apk-preview-surface,#1B2638);
+}
+</style>
+<script id="ratnik-apk-preview-isolation-init-v19">
+(()=>{
+ const preview=document.getElementById('agentDesignPreview');
+ if(!preview)return;
+ const apply=()=>{
+  const surface=document.getElementById('agentSurface');
+  if(surface)preview.style.setProperty('--apk-preview-surface',surface.value);
+ };
+ ['agentSurface','agentBackground','agentPrimary','agentText'].forEach(id=>{
+  const el=document.getElementById(id);if(el)el.addEventListener('input',apply);
+ });
+ apply();
+})();
+</script>
 </body></html>
