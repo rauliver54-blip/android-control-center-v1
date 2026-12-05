@@ -1,11 +1,10 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form><button type="button" class="customize-trigger" id="openPanelCustomizer" aria-expanded="false" aria-controls="panelCustomizer"><span aria-hidden="true">◐</span> Кастомизация</button></header>
-<main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form><button type="button" class="customize-trigger" id="openPanelCustomizer" aria-expanded="false" aria-controls="panelCustomizer"><span aria-hidden="true">◐</span> Кастомизация</button><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
 <button type="button" class="main-tab active" data-tab="overview" role="tab" aria-selected="true">Обзор</button>
 <button type="button" class="main-tab" data-tab="projects" role="tab" aria-selected="false">Проекты</button>
 <button type="button" class="main-tab" data-tab="builder" role="tab" aria-selected="false">Создание APK</button>
 <button type="button" class="main-tab" data-tab="devices" role="tab" aria-selected="false">Устройства</button>
 <button type="button" class="main-tab" data-tab="logs" role="tab" aria-selected="false">Журнал</button>
-</nav></nav><section class="ratnik-showcase" data-tab-panel="overview"><div class="showcase-brand"><span class="brand-mark">⬡</span><div><strong>RATNIK</strong><small>CONTROL CENTER</small></div></div><div class="showcase-device-wrap"><div class="showcase-device"><div class="showcase-notch"></div><div class="showcase-screen"><div class="showcase-date">ПОНЕДЕЛЬНИК · 2 ДЕКАБРЯ</div><div class="showcase-clock">9:41</div><div class="showcase-device-caption">RATNIK<br><span>SECURE DEVICE</span></div><div class="showcase-shortcuts"><i>◉</i><i>⌕</i></div></div></div></div><div class="showcase-copy"><span class="showcase-eyebrow">LIQUID GLASS INTERFACE</span><h2>Единый центр управления</h2><p>Настраивайте оформление, создавайте APK и управляйте реестром подключённых устройств.</p><div class="showcase-pills"><span>6 цветовых тем</span><span>Адаптивный интерфейс</span><span>Сборка APK</span></div></div><aside class="panel-customizer" id="panelCustomizer" aria-label="Кастомизация панели">
+</nav></header><aside class="panel-customizer" id="panelCustomizer" aria-label="Кастомизация панели">
  <div class="customizer-head"><div><strong>Оформление панели</strong><small>Liquid Glass · цветовая тема</small></div><button type="button" class="ghost small" id="closePanelCustomizer" aria-label="Закрыть">✕</button></div>
  <div class="customizer-label">Готовые палитры</div>
  <div class="palette-grid">
@@ -19,7 +18,8 @@
  <div class="customizer-label">Свой цвет акцента</div>
  <label class="accent-picker">Цвет кнопок и подсветки<input type="color" id="panelAccentPicker" value="#7895ff"></label>
  <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
-</aside></section>
+</aside>
+<main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section></nav><section class="ratnik-showcase" data-tab-panel="overview"><div class="showcase-brand"><span class="brand-mark">⬡</span><div><strong>RATNIK</strong><small>CONTROL CENTER</small></div></div><div class="showcase-device-wrap"><div class="showcase-device"><div class="showcase-notch"></div><div class="showcase-screen"><div class="showcase-date">ПОНЕДЕЛЬНИК · 2 ДЕКАБРЯ</div><div class="showcase-clock">9:41</div><div class="showcase-device-caption">RATNIK<br><span>SECURE DEVICE</span></div><div class="showcase-shortcuts"><i>◉</i><i>⌕</i></div></div></div></div><div class="showcase-copy"><span class="showcase-eyebrow">LIQUID GLASS INTERFACE</span><h2>Единый центр управления</h2><p>Настраивайте оформление, создавайте APK и управляйте реестром подключённых устройств.</p><div class="showcase-pills"><span>6 цветовых тем</span><span>Адаптивный интерфейс</span><span>Сборка APK</span></div></div></section>
 <style>
 .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;padding:7px;background:rgba(120,135,160,.10);border:1px solid rgba(148,163,184,.18);border-radius:14px;position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
 .main-tab{flex:1 1 auto;border:0;border-radius:9px;padding:12px 16px;background:transparent;color:inherit;font:600 14px inherit;cursor:pointer;transition:background .18s,transform .18s}
@@ -634,5 +634,37 @@ html.theme-wash:after{animation:ratnik-theme-wash 680ms cubic-bezier(.2,.7,.2,1)
  .palette-choice,.main-tab,.showcase-screen,.showcase-device,.connection-bar,
  .customize-trigger,input,textarea,select,.ghost,.customizer-reset{transition:none!important}
  html.theme-wash:after{animation:none!important}
+}
+</style><style id="ratnik-header-navigation-customizer-v6">
+/* Put the section navigation in the top bar beside the product title. */
+header{display:flex!important;align-items:center!important;gap:14px!important;flex-wrap:nowrap!important;min-height:78px}
+header>div{flex:0 0 auto;min-width:210px}
+header .main-tabs{position:static!important;inset:auto!important;left:auto!important;top:auto!important;
+ width:auto!important;flex:1 1 auto!important;min-width:0;display:flex!important;flex-direction:row!important;
+ flex-wrap:nowrap!important;justify-content:center;gap:5px;padding:5px!important;margin:0!important;
+ border-radius:16px!important;overflow:visible}
+header .main-tab{width:auto!important;flex:1 1 auto!important;white-space:nowrap;text-align:center;
+ justify-content:center;padding:10px 11px!important;font-size:12px!important}
+header form{flex:0 0 auto;margin-left:auto!important}
+header .customize-trigger{flex:0 0 auto;margin-left:0!important}
+#panelCustomizer{position:fixed!important;z-index:120!important;top:88px!important;right:22px!important;
+ left:auto!important;inset-inline-start:auto!important;width:min(360px,calc(100vw - 32px))!important;
+ max-width:calc(100vw - 32px);max-height:calc(100vh - 108px);overflow:auto;
+ display:block!important;visibility:visible;opacity:1;transform:translateY(0) scale(1);
+ transform-origin:top right;transition:opacity .22s ease,transform .22s ease,visibility .22s ease}
+#panelCustomizer[hidden]{display:block!important;visibility:hidden!important;opacity:0!important;
+ pointer-events:none!important;transform:translateY(-8px) scale(.98)!important}
+@media(max-width:1100px){
+ header{flex-wrap:wrap!important;gap:10px!important}
+ header>div{flex:1 1 45%;min-width:180px}
+ header .main-tabs{order:3;flex:1 1 100%;justify-content:flex-start;overflow-x:auto}
+ header form{margin-left:auto!important}
+ header .customize-trigger{order:2}
+ #panelCustomizer{top:132px!important;right:12px!important}
+}
+@media(max-width:600px){
+ header .main-tabs{gap:4px;justify-content:flex-start}
+ header .main-tab{flex:0 0 auto!important;padding:9px 10px!important;font-size:11px!important}
+ #panelCustomizer{top:142px!important;right:10px!important}
 }
 </style></body></html>
