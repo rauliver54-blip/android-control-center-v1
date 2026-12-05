@@ -436,6 +436,9 @@ main .panel h2{letter-spacing:-.02em}
 .palette-choice{cursor:pointer}
 .palette-choice:focus-visible,.customize-trigger:focus-visible,.main-tab:focus-visible{outline:2px solid var(--panel-accent);outline-offset:3px}
 @media(max-width:760px){
+ /* iOS Safari does not reliably paint fixed body backgrounds; keep the palette wallpaper in the scrolling page background. */
+ html,body{min-height:100%;background-attachment:scroll!important}
+ body{background-image:linear-gradient(180deg,rgba(5,10,22,.18),rgba(5,10,22,.38)),var(--panel-wallpaper)!important;background-position:center top!important;background-size:cover!important;background-repeat:no-repeat!important;background-color:var(--panel-bg1)!important}
  header{padding:12px 14px!important;gap:9px}
  header>div{min-width:0;flex:1}
  header form{margin-left:0}
