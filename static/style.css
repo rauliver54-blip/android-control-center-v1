@@ -411,3 +411,108 @@ body:before{
  filter:blur(2px);
 }
 body>header,body>main,body>.panel-customizer{position:relative;z-index:1}
+
+
+/* RATNIK polish: stable icon centering in collapsed sidebar */
+@media(min-width:761px){
+ body.sidebar-collapsed header.app-sidebar{
+  width:76px!important;padding:18px 10px 16px!important;gap:15px!important;
+  align-items:center!important;overflow-x:hidden!important;
+ }
+ body.sidebar-collapsed .sidebar-brand{
+  width:56px!important;min-width:56px!important;display:grid!important;
+  grid-template-columns:1fr 29px!important;grid-template-rows:40px!important;
+  align-items:center!important;justify-items:center!important;gap:0!important;
+  padding:0 0 14px!important;flex-wrap:nowrap!important;
+ }
+ body.sidebar-collapsed .sidebar-brand .sidebar-logo{
+  grid-column:1;grid-row:1;width:36px!important;height:36px!important;
+  margin:0!important;justify-self:center!important;
+ }
+ body.sidebar-collapsed .sidebar-brand>span:not(.sidebar-logo){display:none!important}
+ body.sidebar-collapsed .sidebar-collapse{
+  grid-column:2;grid-row:1;margin:0!important;width:27px!important;height:29px!important;
+  justify-self:center!important;align-self:center!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .main-tabs{width:56px!important;align-items:center!important}
+ body.sidebar-collapsed header.app-sidebar .main-tab{
+  width:56px!important;height:48px!important;min-height:48px!important;
+  padding:0!important;display:grid!important;place-items:center!important;
+  grid-template-columns:1fr!important;gap:0!important;
+ }
+ body.sidebar-collapsed header.app-sidebar .main-tab .nav-icon{
+  display:grid!important;width:24px!important;height:24px!important;
+  min-width:24px!important;flex:none!important;margin:0!important;
+  place-items:center!important;line-height:1!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary{width:56px!important;align-self:center!important}
+ body.sidebar-collapsed .sidebar-secondary .customize-trigger,
+ body.sidebar-collapsed .sidebar-secondary .sidebar-support{
+  width:56px!important;height:46px!important;min-height:46px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+ }
+ body.sidebar-collapsed .sidebar-secondary .customize-trigger span,
+ body.sidebar-collapsed .sidebar-support span{width:22px!important;height:22px!important;display:grid!important;place-items:center!important}
+ body.sidebar-collapsed .sidebar-footer{width:56px!important;align-self:center!important}
+ body.sidebar-collapsed .sidebar-logout{
+  width:56px!important;height:46px!important;min-height:46px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+ }
+ body.sidebar-collapsed .sidebar-logout span{width:22px!important;height:22px!important;display:grid!important;place-items:center!important}
+}
+@media(max-width:760px){
+ body.sidebar-collapsed header.app-sidebar .main-tabs{display:none!important}
+}
+
+/* Photo wallpapers: each palette selects its own real photographic background. */
+body{
+ background-image:
+  linear-gradient(135deg,rgba(5,9,18,.78),rgba(5,9,18,.58)),
+  var(--panel-photo,none),
+  radial-gradient(ellipse 65% 48% at 84% 8%,rgba(103,91,226,.22),transparent 72%),
+  linear-gradient(135deg,#080d1b 0%,#111a31 54%,#090f1e 100%)!important;
+ background-size:cover!important;background-position:center center!important;
+ background-attachment:fixed!important;background-repeat:no-repeat!important;
+}
+body.panel-photo-off{
+ background-image:
+  radial-gradient(ellipse 65% 48% at 84% 8%,rgba(103,91,226,.22),transparent 72%),
+  linear-gradient(135deg,#080d1b 0%,#111a31 54%,#090f1e 100%)!important;
+}
+:root{--panel-photo:none}
+.wallpaper-toggle{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:14px!important;padding:12px 13px!important;border-radius:14px!important;
+ border:1px solid var(--panel-border,rgba(231,239,255,.18))!important;
+ background:rgba(255,255,255,.055)!important;color:var(--panel-text,#f7f9ff)!important;
+}
+.wallpaper-toggle span{display:grid;gap:4px;min-width:0}
+.wallpaper-toggle strong{font-size:13px}
+.wallpaper-toggle small{font-size:11px;line-height:1.4;opacity:.72}
+.wallpaper-toggle input[type=checkbox]{
+ appearance:none!important;-webkit-appearance:none!important;
+ width:42px!important;height:24px!important;flex:0 0 42px!important;
+ border-radius:999px!important;padding:3px!important;margin:0!important;
+ background:rgba(120,130,150,.45)!important;border:1px solid rgba(255,255,255,.18)!important;
+ cursor:pointer;position:relative;transition:background .2s!important;
+}
+.wallpaper-toggle input[type=checkbox]:before{
+ content:"";display:block;width:16px;height:16px;border-radius:50%;
+ background:#fff;box-shadow:0 1px 4px #0005;transition:transform .2s;
+}
+.wallpaper-toggle input[type=checkbox]:checked{background:var(--panel-accent,#7895ff)!important}
+.wallpaper-toggle input[type=checkbox]:checked:before{transform:translateX(18px)}
+.palette-choice[data-palette=black] i{background:linear-gradient(120deg,#050505,#343434)!important}
+
+/* Eliminate square paint artifacts at rounded glass-card corners. */
+main .panel,main .stats article,main .design-editor,.builder-setting,
+.connection-panel,.build-status{
+ border-radius:22px!important;background-clip:padding-box!important;
+ overflow:hidden!important;isolation:isolate;
+}
+main .panel:before,main .panel:after,
+main .stats article:before,main .stats article:after,
+main .design-editor:before,main .design-editor:after{border-radius:inherit}
+main .panel,main .stats article,main .design-editor{
+ -webkit-mask-image:-webkit-radial-gradient(white,black);
+}
