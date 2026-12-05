@@ -19,7 +19,7 @@
  <label class="accent-picker">Цвет кнопок и подсветки<input type="color" id="panelAccentPicker" value="#7895ff"></label>
  <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
 </aside>
-<main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section></nav><section class="ratnik-showcase" data-tab-panel="overview"><div class="showcase-brand"><span class="brand-mark">⬡</span><div><strong>RATNIK</strong><small>CONTROL CENTER</small></div></div><div class="showcase-device-wrap"><div class="showcase-device"><div class="showcase-notch"></div><div class="showcase-screen"><div class="showcase-date">ПОНЕДЕЛЬНИК · 2 ДЕКАБРЯ</div><div class="showcase-clock">9:41</div><div class="showcase-device-caption">RATNIK<br><span>SECURE DEVICE</span></div><div class="showcase-shortcuts"><i>◉</i><i>⌕</i></div></div></div></div><div class="showcase-copy"><span class="showcase-eyebrow">LIQUID GLASS INTERFACE</span><h2>Единый центр управления</h2><p>Настраивайте оформление, создавайте APK и управляйте реестром подключённых устройств.</p><div class="showcase-pills"><span>6 цветовых тем</span><span>Адаптивный интерфейс</span><span>Сборка APK</span></div></div></section>
+<main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><section class="ratnik-showcase" data-tab-panel="overview"><div class="showcase-brand"><span class="brand-mark">⬡</span><div><strong>RATNIK</strong><small>CONTROL CENTER</small></div></div><div class="showcase-device-wrap"><div class="showcase-device"><div class="showcase-notch"></div><div class="showcase-screen"><div class="showcase-date">ПОНЕДЕЛЬНИК · 2 ДЕКАБРЯ</div><div class="showcase-clock">9:41</div><div class="showcase-device-caption">RATNIK<br><span>SECURE DEVICE</span></div><div class="showcase-shortcuts"><i>◉</i><i>⌕</i></div></div></div></div><div class="showcase-copy"><span class="showcase-eyebrow">LIQUID GLASS INTERFACE</span><h2>Единый центр управления</h2><p>Настраивайте оформление, создавайте APK и управляйте реестром подключённых устройств.</p><div class="showcase-pills"><span>6 цветовых тем</span><span>Адаптивный интерфейс</span><span>Сборка APK</span></div></div></section>
 <style>
 .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;padding:7px;background:rgba(120,135,160,.10);border:1px solid rgba(148,163,184,.18);border-radius:14px;position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
 .main-tab{flex:1 1 auto;border:0;border-radius:9px;padding:12px 16px;background:transparent;color:inherit;font:600 14px inherit;cursor:pointer;transition:background .18s,transform .18s}
@@ -666,5 +666,23 @@ header .customize-trigger{flex:0 0 auto;margin-left:0!important}
  header .main-tabs{gap:4px;justify-content:flex-start}
  header .main-tab{flex:0 0 auto!important;padding:9px 10px!important;font-size:11px!important}
  #panelCustomizer{top:142px!important;right:10px!important}
+}
+</style><style id="ratnik-full-width-layout-v7">
+/* Desktop dashboard uses the entire available browser width. */
+html,body{width:100%;min-height:100%;margin:0}
+body{overflow-x:hidden}
+header{width:100%;padding:16px clamp(16px,2.2vw,38px)!important;box-sizing:border-box}
+main{width:100%!important;max-width:none!important;margin:0!important;
+ padding:clamp(18px,2vw,32px) clamp(16px,2.2vw,38px) 36px!important;
+ box-sizing:border-box}
+main>*{min-width:0}
+main .ratnik-showcase{width:100%;max-width:none}
+main .panel,main .stats,main .grid,main section{max-width:none}
+@media(min-width:1500px){
+ main{padding-left:42px!important;padding-right:42px!important}
+}
+@media(max-width:1100px){
+ header{flex-wrap:wrap!important}
+ header .main-tabs{order:3;flex:1 1 100%!important}
 }
 </style></body></html>
