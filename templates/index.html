@@ -995,7 +995,21 @@ button:not(.palette-choice):not(.preview-pill):not(.preview-support):not(.previe
   left.className=right.className='builder-settings-column';
   left.id='builderSettingsLeft';right.id='builderSettingsRight';
   cards.forEach((card,index)=>(index%2===0?left:right).appendChild(card));
-  root.replaceChildren(left,right);root.dataset.columnsReady='1';
+  root.replaceChildren(left,right);
+  right.insertAdjacentHTML('beforeend',`
+   <section class="builder-help-panel" aria-label="Подробное описание настроек APK">
+    <h3>Как работают настройки APK</h3>
+    <p class="builder-help-intro">Каждая настройка ниже влияет на внешний вид, идентификацию или параметры собираемого Android-приложения. Изменения попадут в новую сборку после нажатия «Собрать APK».</p>
+    <article><h4>Название и файл</h4><p><b>Имя APK-файла</b> — имя готового файла при скачивании. Это не меняет название приложения на телефоне. <b>Название приложения</b> — подпись под значком Android на домашнем экране и в списке установленных приложений. Используйте короткое и узнаваемое название.</p></article>
+    <article><h4>Тексты RU / EN</h4><p>Здесь задаются надпись над формой, заголовок и поясняющий текст отдельно для русского и английского языков. Эти строки показываются пользователю на экране входа и регистрации. Заполняйте обе языковые версии: переключатель языка в приложении будет менять соответствующие надписи.</p></article>
+    <article><h4>Параметры APK</h4><p><b>Package ID</b> — уникальный технический идентификатор приложения, например <code>com.company.agent</code>. Android использует его для различения приложений. После публикации и установки обновлений сохраняйте тот же идентификатор. <b>Версия</b> — отображаемый номер релиза, а <b>код версии</b> — целое число, которое должно увеличиваться при каждой новой версии, предназначенной для обновления.</p></article>
+    <article><h4>Шрифт</h4><p>Выберите семейство шрифта для текста приложения: Sans — нейтральный современный шрифт без засечек; Serif — с засечками, более книжный характер; Monospace — одинаковая ширина символов, технический вид. Проверьте читаемость кириллицы и латиницы в предпросмотре.</p></article>
+    <article><h4>Своя иконка</h4><p>Загрузите квадратное изображение JPG, PNG или WebP, которое будет использоваться как значок приложения на устройстве. Лучше выбирать изображение с простым силуэтом и достаточным контрастом. Кнопка «Убрать иконку» возвращает стандартный значок.</p></article>
+    <article><h4>Свой фон</h4><p>Загруженное изображение станет фоном экрана приложения. Выбирайте изображение, на котором текст и поля формы останутся различимыми. Файл оптимизируется для включения в APK; удаление собственного фона возвращает однотонный фон, заданный цветами.</p></article>
+    <article><h4>Цвета</h4><p><b>Фон приложения</b> задаёт основной цвет экрана; <b>фон карточек</b> — цвет подложек с формой; <b>основной цвет</b> применяется к акцентным элементам и кнопкам; <b>цвет текста</b> определяет основной цвет надписей. Подбирайте контраст между фоном и текстом, чтобы подписи и поля были хорошо видны.</p></article>
+    <p class="builder-help-footnote">Важно: предпросмотр показывает внешний вид, но не выполняет настоящую регистрацию и не отправляет данные. Для проверки результата установите собранный APK на тестовое устройство.</p>
+   </section>`);
+  root.dataset.columnsReady='1';
  }
  const preview=document.getElementById('agentDesignPreview');
  if(!preview||preview.dataset.interactionsReady)return;
@@ -1029,4 +1043,23 @@ button:not(.palette-choice):not(.preview-pill):not(.preview-support):not(.previe
  lang?.addEventListener('click',()=>setTimeout(refresh,0));
 })();
 </script>
+
+<style id="ratnik-builder-help-guide-v13">
+#agentBuildForm .builder-help-panel{
+ margin-top:4px;padding:18px 18px 16px;border-radius:18px;
+ background:linear-gradient(145deg,rgba(30,44,66,.78),rgba(15,25,41,.72));
+ border:1px solid rgba(198,215,240,.15);
+ box-shadow:inset 0 1px 0 rgba(239,245,255,.06),0 12px 28px rgba(0,0,0,.14);
+ color:#e7edf7;min-width:0
+}
+#agentBuildForm .builder-help-panel h3{font-size:17px;line-height:1.35;margin:0 0 8px;color:#f0f4fb}
+#agentBuildForm .builder-help-panel .builder-help-intro{font-size:13px;line-height:1.55;color:#b8c5d8;margin:0 0 14px}
+#agentBuildForm .builder-help-panel article{padding:11px 0;border-top:1px solid rgba(204,220,243,.11)}
+#agentBuildForm .builder-help-panel h4{font-size:13px;line-height:1.4;margin:0 0 5px;color:#dce7f7}
+#agentBuildForm .builder-help-panel article p{font-size:12px;line-height:1.58;margin:0;color:#aebbd0;font-weight:400}
+#agentBuildForm .builder-help-panel b{color:#e0e9f7;font-weight:600}
+#agentBuildForm .builder-help-panel code{font-size:11px;color:#d5e1f4;background:rgba(255,255,255,.07);padding:2px 5px;border-radius:5px}
+#agentBuildForm .builder-help-footnote{font-size:11px;line-height:1.5;color:#8fa1bb;margin:12px 0 0;padding-top:10px;border-top:1px solid rgba(204,220,243,.11)}
+@media(min-width:761px){#agentBuildForm .builder-settings-column{min-height:100%}#agentBuildForm .builder-help-panel{margin-top:8px}}
+</style>
 </body></html>
