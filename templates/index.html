@@ -1,5 +1,11 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Android Control Center</title><link rel="stylesheet" href="/static/style.css"><body><header><div><b>ANDROID CONTROL CENTER</b><small>Настройка APK, сборка и реестр Android-устройств</small></div><form method="post" action="/logout"><button class="ghost">Выйти</button></form><button type="button" class="customize-trigger" id="openPanelCustomizer" aria-expanded="false" aria-controls="panelCustomizer"><span aria-hidden="true">◐</span> Кастомизация</button></header>
-<aside class="panel-customizer" id="panelCustomizer" hidden aria-label="Кастомизация панели">
+<main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
+<button type="button" class="main-tab active" data-tab="overview" role="tab" aria-selected="true">Обзор</button>
+<button type="button" class="main-tab" data-tab="projects" role="tab" aria-selected="false">Проекты</button>
+<button type="button" class="main-tab" data-tab="builder" role="tab" aria-selected="false">Создание APK</button>
+<button type="button" class="main-tab" data-tab="devices" role="tab" aria-selected="false">Устройства</button>
+<button type="button" class="main-tab" data-tab="logs" role="tab" aria-selected="false">Журнал</button>
+</nav></nav><section class="ratnik-showcase" data-tab-panel="overview"><div class="showcase-brand"><span class="brand-mark">⬡</span><div><strong>RATNIK</strong><small>CONTROL CENTER</small></div></div><div class="showcase-device-wrap"><div class="showcase-device"><div class="showcase-notch"></div><div class="showcase-screen"><div class="showcase-date">ПОНЕДЕЛЬНИК · 2 ДЕКАБРЯ</div><div class="showcase-clock">9:41</div><div class="showcase-device-caption">RATNIK<br><span>SECURE DEVICE</span></div><div class="showcase-shortcuts"><i>◉</i><i>⌕</i></div></div></div></div><div class="showcase-copy"><span class="showcase-eyebrow">LIQUID GLASS INTERFACE</span><h2>Единый центр управления</h2><p>Настраивайте оформление, создавайте APK и управляйте реестром подключённых устройств.</p><div class="showcase-pills"><span>6 цветовых тем</span><span>Адаптивный интерфейс</span><span>Сборка APK</span></div></div><aside class="panel-customizer" id="panelCustomizer" aria-label="Кастомизация панели">
  <div class="customizer-head"><div><strong>Оформление панели</strong><small>Liquid Glass · цветовая тема</small></div><button type="button" class="ghost small" id="closePanelCustomizer" aria-label="Закрыть">✕</button></div>
  <div class="customizer-label">Готовые палитры</div>
  <div class="palette-grid">
@@ -13,13 +19,7 @@
  <div class="customizer-label">Свой цвет акцента</div>
  <label class="accent-picker">Цвет кнопок и подсветки<input type="color" id="panelAccentPicker" value="#7895ff"></label>
  <button type="button" class="customizer-reset" id="resetPanelTheme">Сбросить оформление</button>
-</aside><main><section class="stats" data-tab-panel="overview"><article><small>Проекты</small><strong>{{ projects|length }}</strong></article><article><small>Устройства</small><strong>{{ devices|length }}</strong></article><article><small>Сборка</small><strong>Debug APK</strong></article></section><nav class="main-tabs" role="tablist" aria-label="Разделы панели">
-<button type="button" class="main-tab active" data-tab="overview" role="tab" aria-selected="true">Обзор</button>
-<button type="button" class="main-tab" data-tab="projects" role="tab" aria-selected="false">Проекты</button>
-<button type="button" class="main-tab" data-tab="builder" role="tab" aria-selected="false">Создание APK</button>
-<button type="button" class="main-tab" data-tab="devices" role="tab" aria-selected="false">Устройства</button>
-<button type="button" class="main-tab" data-tab="logs" role="tab" aria-selected="false">Журнал</button>
-</nav>
+</aside></section>
 <style>
 .main-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 18px;padding:7px;background:rgba(120,135,160,.10);border:1px solid rgba(148,163,184,.18);border-radius:14px;position:sticky;top:0;z-index:20;backdrop-filter:blur(14px)}
 .main-tab{flex:1 1 auto;border:0;border-radius:9px;padding:12px 16px;background:transparent;color:inherit;font:600 14px inherit;cursor:pointer;transition:background .18s,transform .18s}
@@ -363,6 +363,8 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   const picker=document.getElementById('panelAccentPicker');
   const reset=document.getElementById('resetPanelTheme');
   if(!panel||!trigger||!picker||!reset)return;
+  const desktop=()=>window.matchMedia('(min-width:1100px)').matches;
+  panel.hidden=!desktop();
   const palettes={
    aurora:{accent:'#7895ff',bg1:'#081321',bg2:'#172746',art:['#152a54','#5578f6','#4dd6d0'],shape:'M0 690 C210 540 360 760 570 590 S900 510 1200 650 V900 H0Z'},
    violet:{accent:'#b49aff',bg1:'#17112c',bg2:'#30214f',art:['#29194f','#a78bfa','#e879f9'],shape:'M0 620 C220 760 360 480 590 620 S930 780 1200 560 V900 H0Z'},
@@ -396,7 +398,8 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   trigger.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(panel.hidden)});
   close?.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();setOpen(false)});
   panel.addEventListener('click',e=>e.stopPropagation());
-  document.addEventListener('click',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!trigger.contains(e.target))setOpen(false)});
+  document.addEventListener('click',e=>{if(!desktop()&&!panel.hidden&&!panel.contains(e.target)&&!trigger.contains(e.target))setOpen(false)});
+  window.matchMedia('(min-width:1100px)').addEventListener?.('change',e=>{if(e.matches)setOpen(true);else setOpen(false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')setOpen(false)});
   document.querySelectorAll('.palette-choice').forEach(b=>b.addEventListener('click',()=>{const p=palettes[b.dataset.palette];if(p)apply(p.accent,p.bg1,p.bg2)}));
   picker.addEventListener('input',()=>{const p=safeRead()||palettes.aurora;apply(picker.value,p.bg1||palettes.aurora.bg1,p.bg2||palettes.aurora.bg2)});
@@ -409,7 +412,16 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
 })();
 </script>
 
-<style id="ratnik-liquid-glass-dashboard-v2">
+<style id="ratnik-showcase-layout">
+.ratnik-showcase{display:grid;grid-template-columns:minmax(145px,.65fr) minmax(170px,.8fr) minmax(190px,1fr) minmax(250px,1.15fr);align-items:center;gap:clamp(12px,1.7vw,24px);min-height:370px;margin:0 0 22px;padding:clamp(16px,2vw,28px);border:1px solid rgba(220,232,255,.2);border-radius:30px;position:relative;overflow:hidden;background:linear-gradient(120deg,rgba(255,255,255,.07),rgba(255,255,255,.015));box-shadow:0 28px 80px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.1);backdrop-filter:blur(22px) saturate(145%);-webkit-backdrop-filter:blur(22px) saturate(145%)}
+.ratnik-showcase:before{content:"";position:absolute;inset:-25%;background:radial-gradient(ellipse at 18% 50%,rgba(var(--panel-accent-rgb),.36),transparent 34%),radial-gradient(ellipse at 72% 12%,rgba(var(--panel-accent-rgb),.18),transparent 36%);pointer-events:none}
+.showcase-brand,.showcase-device-wrap,.showcase-copy,.ratnik-showcase .panel-customizer{position:relative;z-index:1}.showcase-brand{align-self:start;display:flex;align-items:center;gap:10px;font-size:20px;letter-spacing:.08em}.showcase-brand small{display:block;font-size:9px;letter-spacing:.2em;opacity:.65;margin-top:3px}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:rgba(var(--panel-accent-rgb),.24);border:1px solid rgba(255,255,255,.2);font-size:25px}
+.showcase-device-wrap{display:flex;justify-content:center;align-items:center;min-width:0}.showcase-device{width:min(100%,190px);aspect-ratio:.49;border:5px solid rgba(5,9,17,.9);border-radius:38px;padding:7px;background:#080d18;box-shadow:0 28px 55px #0008,0 0 0 1px #ffffff66;transform:rotate(-2deg)}.showcase-screen{height:100%;border-radius:29px;position:relative;overflow:hidden;padding:42px 13px 15px;text-align:center;background:radial-gradient(ellipse at 55% 75%,color-mix(in srgb,var(--panel-accent) 85%,#fff),transparent 44%),linear-gradient(155deg,var(--panel-bg1),var(--panel-bg2) 55%,#07111f);display:flex;flex-direction:column;align-items:center}.showcase-screen:after{content:"";position:absolute;inset:0;background:linear-gradient(145deg,transparent 30%,rgba(255,255,255,.13),transparent 65%);pointer-events:none}.showcase-notch{position:absolute;z-index:2;top:11px;left:50%;transform:translateX(-50%);width:74px;height:17px;border-radius:20px;background:#03060c}.showcase-date{font-size:8px;opacity:.82;letter-spacing:.08em}.showcase-clock{font-size:39px;font-weight:300;letter-spacing:-.06em;margin-top:9px}.showcase-device-caption{margin-top:auto;margin-bottom:35px;font-size:10px;font-weight:800;letter-spacing:.2em}.showcase-device-caption span{font-size:7px;opacity:.65}.showcase-shortcuts{position:absolute;bottom:13px;left:0;right:0;display:flex;justify-content:space-between;padding:0 13px}.showcase-shortcuts i{font-style:normal;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#ffffff22;font-size:11px}
+.showcase-copy{align-self:center}.showcase-eyebrow{font-size:9px;letter-spacing:.2em;color:color-mix(in srgb,var(--panel-accent) 72%,white)}.showcase-copy h2{font-size:clamp(20px,2vw,28px);line-height:1.12;margin:12px 0}.showcase-copy p{font-size:12px;line-height:1.6;opacity:.72;max-width:260px}.showcase-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}.showcase-pills span{font-size:9px;padding:7px 9px;border-radius:99px;background:#ffffff12;border:1px solid #ffffff1c}
+.ratnik-showcase .panel-customizer{display:block!important;position:relative!important;inset:auto!important;width:100%!important;max-width:340px;padding:16px!important;border-radius:22px!important;background:rgba(9,17,33,.5)!important;box-shadow:inset 0 1px 0 #fff2!important}.ratnik-showcase .panel-customizer[hidden]{display:none!important}.ratnik-showcase .customizer-head{margin-bottom:10px}.ratnik-showcase .customizer-label{margin:10px 0 7px}.ratnik-showcase .palette-grid{gap:7px}.ratnik-showcase .palette-choice i{height:34px}
+@media(max-width:1099px){.ratnik-showcase{grid-template-columns:1fr 1fr}.showcase-brand{grid-column:1/-1}.showcase-device{width:min(100%,180px)}.ratnik-showcase .panel-customizer{position:fixed!important;top:76px!important;right:12px!important;width:min(360px,calc(100vw - 24px))!important;max-width:none;background:rgba(15,25,44,.94)!important;z-index:100}}
+@media(max-width:600px){.ratnik-showcase{grid-template-columns:minmax(0,1fr);gap:16px;padding:18px;min-height:0}.showcase-brand{grid-column:auto}.showcase-device{width:155px}.showcase-copy{text-align:center}.showcase-copy p{margin-inline:auto}.showcase-pills{justify-content:center}.ratnik-showcase .panel-customizer{top:72px!important;right:10px!important}}
+</style><style id="ratnik-liquid-glass-dashboard-v2">
 :root{--panel-radius:24px}
 body{min-height:100vh;background-color:var(--panel-bg1)!important;background-image:linear-gradient(180deg,rgba(5,10,22,.24),rgba(5,10,22,.50)),var(--panel-wallpaper)!important;background-position:center center!important;background-size:cover!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
 header{min-height:76px;padding:14px clamp(18px,3vw,42px)!important;display:flex;align-items:center;gap:18px}
