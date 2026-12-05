@@ -298,4 +298,26 @@ const form=document.getElementById('agentBuildForm');
 form?.addEventListener('invalid',e=>{const details=e.target.closest('details');if(details)details.open=true;},true);
 })();
 </script>
+
+<style id="ratnik-builder-responsive-layout">
+/* Desktop: live preview on the left, compact settings on the right. */
+#agentBuildForm{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(300px,.92fr);grid-template-areas:"preview settings" "note note" "build build" "status status";align-items:start;gap:18px}
+#agentBuildForm #builderSettings{grid-area:settings;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;margin:0}
+#agentBuildForm .design-editor{grid-area:preview;min-width:0;margin:0}
+#agentBuildForm>.muted{grid-area:note;margin:0}
+#agentBuildForm>#agentBuildButton{grid-area:build;width:100%}
+#agentBuildForm>#agentBuildStatus{grid-area:status;min-width:0}
+#agentBuildForm .motion-stage{min-height:620px}
+#agentBuildForm #agentDesignPreview{width:min(100%,360px)}
+@media(max-width:760px){
+ #agentBuildForm{grid-template-columns:minmax(0,1fr);grid-template-areas:"preview" "settings" "note" "build" "status";gap:14px}
+ #agentBuildForm #builderSettings{grid-template-columns:minmax(0,1fr);position:static}
+ #agentBuildForm .motion-stage{min-height:0;padding:14px 6px 18px}
+ #agentBuildForm #agentDesignPreview{width:min(100%,340px);min-height:560px}
+}
+@media(min-width:761px) and (max-width:1050px){
+ #agentBuildForm{grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:12px}
+ #agentBuildForm .builder-setting>summary{padding:9px;gap:8px}
+}
+</style>
 </body></html>
