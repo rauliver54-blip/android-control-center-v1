@@ -396,6 +396,14 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    root.style.setProperty('--panel-accent-rgb',rgb(accent));
    root.style.setProperty('--panel-bg1',bg1);
    root.style.setProperty('--panel-bg2',bg2);
+   const lum=hex=>{const v=hex.replace('#','');if(!/^[0-9a-f]{6}$/i.test(v))return .08;const c=[0,2,4].map(i=>parseInt(v.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2));return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+   const light=(lum(bg1)+lum(bg2))/2>.38;
+   root.style.setProperty('--panel-text',light?'#172033':'#F7F9FF');
+   root.style.setProperty('--panel-muted',light?'#46536A':'#D5DFF0');
+   root.style.setProperty('--panel-icon',light?'#263B62':'#EAF0FF');
+   root.style.setProperty('--panel-border',light?'rgba(25,43,70,.22)':'rgba(231,239,255,.24)');
+   root.style.setProperty('--panel-control-bg',light?'rgba(255,255,255,.72)':'rgba(5,12,25,.58)');
+   root.style.setProperty('--panel-control-text',light?'#172033':'#F7F9FF');
    const palette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2);
    const selected=palette||{bg1,bg2,art:[bg1,accent,bg2],shape:'M0 680 Q300 500 600 680 T1200 650 V900 H0Z'};
    root.style.setProperty('--panel-wallpaper',wallpaper(selected));
@@ -685,4 +693,59 @@ main .panel,main .stats,main .grid,main section{max-width:none}
  header{flex-wrap:wrap!important}
  header .main-tabs{order:3;flex:1 1 100%!important}
 }
+</style><style id="ratnik-readable-theme-and-phone-preview-v8">
+/* Keep the builder preview close to the real phone's width, not the whole column. */
+#agentBuildForm .design-editor{
+ width:min(100%,440px)!important;max-width:440px!important;
+ justify-self:center!important;align-self:start!important;
+ padding:18px!important;box-sizing:border-box!important;
+}
+#agentBuildForm .motion-stage{
+ width:100%!important;max-width:100%!important;
+ min-height:620px!important;padding:14px 8px 22px!important;
+ justify-content:center!important;overflow:visible!important;
+}
+#agentDesignPreview{
+ width:min(100%,360px)!important;max-width:360px!important;
+ min-height:590px!important;margin-inline:auto!important;
+ flex:0 0 auto!important;
+}
+@media(max-width:520px){
+ #agentBuildForm .design-editor{width:100%!important;max-width:440px!important;padding:12px!important}
+ #agentBuildForm .motion-stage{min-height:0!important;padding:12px 0 18px!important}
+ #agentDesignPreview{width:min(100%,340px)!important;min-height:560px!important}
+}
+/* Theme-aware contrast tokens are recalculated whenever a palette is selected. */
+body{color:var(--panel-text,#F7F9FF)!important}
+header,header b,header .main-tabs,.main-tab,.panel,.panel h1,.panel h2,.panel h3,
+.stats article,.stats strong,.device-heading,.device-metrics,.permission-item,
+.feature-grid article,.notification-item,.builder-setting,.builder-setting summary,
+.design-editor,.design-editor h3,.customizer-head strong,.customizer-label,
+.accent-picker,.tablewrap,table td,table th,.log,.showcase-brand,.showcase-copy h2{
+ color:var(--panel-text,#F7F9FF)!important
+}
+small,.muted,header small,.panel small,.stats small,.builder-setting summary small,
+.showcase-copy p,.showcase-brand small,.log time,.device-metrics article small,
+.permission-item small,.feature-grid article p{
+ color:var(--panel-muted,#D5DFF0)!important;opacity:1!important
+}
+.setting-icon,.brand-mark,.showcase-eyebrow,.device-link,.status-pill,.feature-state,
+.main-tab:before,.connection-kpi strong{
+ color:var(--panel-icon,#EAF0FF)!important
+}
+.main-tab{color:var(--panel-text,#F7F9FF)!important}
+.main-tab.active{color:#fff!important}
+.panel-customizer{color:var(--panel-text,#F7F9FF)!important}
+.palette-choice{color:var(--panel-text,#F7F9FF)!important}
+input:not([type=color]),textarea,select{
+ background:var(--panel-control-bg,rgba(5,12,25,.58))!important;
+ color:var(--panel-control-text,#F7F9FF)!important;
+ border-color:var(--panel-border,rgba(231,239,255,.24))!important
+}
+input::placeholder,textarea::placeholder{color:var(--panel-muted,#D5DFF0)!important;opacity:.9}
+label{color:var(--panel-text,#F7F9FF)!important}
+.ghost,.customizer-reset{color:var(--panel-text,#F7F9FF)!important;border-color:var(--panel-border,rgba(231,239,255,.24))!important}
+table th{color:var(--panel-muted,#D5DFF0)!important}
+.status-pill,.feature-state{background:rgba(var(--panel-accent-rgb),.17)!important;border-color:var(--panel-border)!important}
+@media(prefers-reduced-motion:reduce){#agentDesignPreview{animation:none!important}}
 </style></body></html>
