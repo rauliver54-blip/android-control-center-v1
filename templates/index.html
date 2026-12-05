@@ -394,7 +394,7 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
   const rgb=h=>{const n=parseInt(h.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255].join(',')};
   const safeRead=()=>{try{return JSON.parse(localStorage.getItem('ratnik-panel-theme')||'null')}catch(_){return null}};
   let photoEnabled=true;try{photoEnabled=localStorage.getItem('ratnik-panel-photo')!=='0'}catch(_){}
-  const setPhoto=enabled=>{photoEnabled=!!enabled;const p=Object.values(palettes).find(x=>x.accent===picker.value)||palettes.aurora;document.documentElement.style.setProperty('--panel-photo',photoEnabled&&p.photo?'url(\"'+p.photo+'\")':'none');document.documentElement.classList.toggle('panel-photo-off',!photoEnabled);photoToggle.checked=photoEnabled;try{localStorage.setItem('ratnik-panel-photo',photoEnabled?'1':'0')}catch(_){}};
+  const setPhoto=enabled=>{photoEnabled=!!enabled;const saved=safeRead();const p=Object.values(palettes).find(x=>saved&&x.bg1===saved.bg1&&x.bg2===saved.bg2)||palettes.aurora;document.documentElement.style.setProperty('--panel-photo',photoEnabled&&p.photo?'url(\"'+p.photo+'\")':'none');photoToggle.checked=photoEnabled;try{localStorage.setItem('ratnik-panel-photo',photoEnabled?'1':'0')}catch(_){}};
   const wash=()=>{
    const root=document.documentElement;
    root.classList.remove('theme-wash');
@@ -420,7 +420,7 @@ input,textarea,.design-editor select{background:rgba(5,13,26,.48)!important;bord
    const palette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2);
    const selected=palette||{bg1,bg2,art:[bg1,accent,bg2],shape:'M0 680 Q300 500 600 680 T1200 650 V900 H0Z'};
    root.style.setProperty('--panel-wallpaper',wallpaper(selected));
-   const activePalette=Object.values(palettes).find(x=>x.accent===accent&&x.bg1===bg1&&x.bg2===bg2)||selected;
+   const activePalette=Object.values(palettes).find(x=>x.bg1===bg1&&x.bg2===bg2)||selected;
    root.style.setProperty('--panel-photo',photoEnabled&&activePalette.photo?'url(\"'+activePalette.photo+'\")':'none');
    photoToggle.checked=photoEnabled;
    picker.value=accent;
