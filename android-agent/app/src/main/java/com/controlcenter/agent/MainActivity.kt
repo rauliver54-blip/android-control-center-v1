@@ -100,7 +100,12 @@ class MainActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ))
         }
-        val root = FrameLayout(this).apply { setBackgroundColor(bg) }
+        val root = FrameLayout(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(5, 9, 24), Color.rgb(15, 19, 48), Color.rgb(8, 20, 48))
+            )
+        }
         if (hasBackgroundImage) {
             val image = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.CENTER_CROP
@@ -157,9 +162,33 @@ class MainActivity : Activity() {
         topControls.addView(themeButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(7) })
         topControls.addView(languageButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(topControls, matchWrap())
-        content.addView(brandLabel, marginParams(top = 22))
-        content.addView(screenTitle, marginParams(top = 10))
-        content.addView(screenSubtitle, marginParams(top = 6, bottom = 24))
+        brandLabel.visibility = View.GONE
+        val accountMark = TextView(this).apply {
+            text = "◉"
+            textSize = 43f
+            gravity = Gravity.CENTER
+            setTextColor(Color.rgb(190, 177, 255))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(Color.rgb(38, 91, 220), Color.rgb(111, 48, 230))
+            ).apply {
+                cornerRadius = dp(28).toFloat()
+                setStroke(dp(1), Color.argb(150, 190, 205, 255))
+            }
+            elevation = dp(12).toFloat()
+        }
+        content.addView(accountMark, LinearLayout.LayoutParams(dp(104), dp(104)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(38)
+            bottomMargin = dp(24)
+        })
+        screenTitle.text = "Добро пожаловать!"
+        screenTitle.textSize = 29f
+        screenTitle.gravity = Gravity.CENTER
+        content.addView(screenTitle, marginParams(top = 4))
+        screenSubtitle.text = "Войдите в свой аккаунт для продолжения"
+        screenSubtitle.gravity = Gravity.CENTER
+        content.addView(screenSubtitle, marginParams(top = 7, bottom = 26))
 
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -168,12 +197,14 @@ class MainActivity : Activity() {
             elevation = dp(12).toFloat()
         }
         cardTitle = TextView(this).apply {
+            visibility = View.GONE
             text = "Учётная запись"
             textSize = 20f
             setTextColor(textColorValue)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         cardHint = TextView(this).apply {
+            visibility = View.GONE
             text = "Войдите или создайте новую учебную запись"
             textSize = 13f
             setTextColor(textColorValue.withAlpha(175))
@@ -205,9 +236,15 @@ class MainActivity : Activity() {
             background = rounded(bg, 12, textColorValue.withAlpha(45))
         }
         phoneLabel = fieldLabel("НОМЕР ТЕЛЕФОНА")
+        phoneLabel.visibility = View.GONE
+        email.hint = "Номер телефона"
+        email.background = rounded(Color.argb(42, 255, 255, 255), 18, Color.argb(105, 180, 190, 255))
         card.addView(phoneLabel, marginParams(bottom = 7))
-        card.addView(email, marginParams(bottom = 15))
+        card.addView(email, marginParams(bottom = 14))
         passwordLabel = fieldLabel("ПАРОЛЬ")
+        passwordLabel.visibility = View.GONE
+        password.hint = "Пароль"
+        password.background = rounded(Color.argb(42, 255, 255, 255), 18, Color.argb(105, 180, 190, 255))
         card.addView(passwordLabel, marginParams(bottom = 7))
         card.addView(password, matchWrap())
 
@@ -217,8 +254,11 @@ class MainActivity : Activity() {
             textSize = 15f
             minHeight = dp(52)
             setPadding(dp(16), dp(10), dp(16), dp(10))
-            background = rounded(primary, 13)
-            setTextColor(contrastColor(primary))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(151, 65, 245), Color.rgb(62, 83, 245), Color.rgb(30, 166, 255))
+            ).apply { cornerRadius = dp(18).toFloat() }
+            setTextColor(Color.WHITE)
             typeface = Typeface.create(font, Typeface.BOLD)
         }
         switch = Button(this).apply {
@@ -226,7 +266,7 @@ class MainActivity : Activity() {
             isAllCaps = false
             textSize = 14f
             minHeight = dp(48)
-            backgroundTintList = ColorStateList.valueOf(surface)
+            background = rounded(Color.argb(30, 255, 255, 255), 18, Color.argb(135, 155, 145, 255))
             setTextColor(textColorValue)
             typeface = font
         }
@@ -275,13 +315,14 @@ class MainActivity : Activity() {
         }
         content.addView(status, marginParams(top = 12))
         val footer = TextView(this).apply {
-            text = "ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ  ·  RATNIK"
+            text = ""
             textSize = 10f
             letterSpacing = 0.08f
             setTextColor(textColorValue.withAlpha(110))
             gravity = Gravity.CENTER
             typeface = font
         }
+        footer.visibility = View.GONE
         content.addView(footer, marginParams(top = 14))
         setContentView(root)
 
@@ -345,9 +386,9 @@ class MainActivity : Activity() {
         themeLightOption.background = rounded(if (!darkTheme) selectedSegment else Color.TRANSPARENT, 13)
         languageRuOption.background = rounded(if (ru) selectedSegment else Color.TRANSPARENT, 13)
         languageEnOption.background = rounded(if (!ru) selectedSegment else Color.TRANSPARENT, 13)
-        brandLabel.text = if (ru) getString(R.string.design_brand_text) else getString(R.string.design_brand_text_en)
-        screenTitle.text = if (ru) getString(R.string.design_screen_title) else getString(R.string.design_screen_title_en)
-        screenSubtitle.text = if (ru) getString(R.string.design_screen_description) else getString(R.string.design_screen_description_en)
+        brandLabel.visibility = View.GONE
+        screenTitle.text = if (ru) "Добро пожаловать!" else "Welcome!"
+        screenSubtitle.text = if (ru) "Войдите в свой аккаунт для продолжения" else "Sign in to your account to continue"
         cardTitle.text = if (registering) { if (ru) "Учётная запись" else "Account" } else { if (ru) "Вход в аккаунт" else "Sign in" }
         cardHint.text = if (registering) {
             if (ru) "Войдите или создайте новую учётную запись" else "Sign in or create a new account"
