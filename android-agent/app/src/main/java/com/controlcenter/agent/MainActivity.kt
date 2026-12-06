@@ -163,11 +163,11 @@ class MainActivity : Activity() {
         topControls.addView(languageButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         content.addView(topControls, matchWrap())
         brandLabel.visibility = View.GONE
-        val accountMark = TextView(this).apply {
-            text = "◉"
-            textSize = 43f
-            gravity = Gravity.CENTER
-            setTextColor(Color.rgb(190, 177, 255))
+        val accountMark = ImageView(this).apply {
+            contentDescription = if (language == "ru") "Иконка приложения" else "Application icon"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(9), dp(9), dp(9), dp(9))
+            setImageResource(appIconResource())
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(Color.rgb(38, 91, 220), Color.rgb(111, 48, 230))
@@ -409,6 +409,11 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun appIconResource(): Int {
+        val customIcon = resources.getIdentifier("ic_launcher_custom", "drawable", packageName)
+        return if (customIcon != 0) customIcon else R.drawable.ic_launcher_default
+    }
+
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     private fun matchWrap() = LinearLayout.LayoutParams(
@@ -494,6 +499,13 @@ class MainActivity : Activity() {
             root.addView(View(this).apply { setBackgroundColor(bg.withAlpha(125)) }, FrameLayout.LayoutParams(-1, -1))
         }
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(28), dp(28), dp(28), dp(28)) }
+        val loadingIcon = ImageView(this).apply {
+            contentDescription = if (language == "ru") "Иконка приложения" else "Application icon"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            setPadding(dp(7), dp(7), dp(7), dp(7))
+            setImageResource(appIconResource())
+            background = rounded(surface, 22, textColorValue.withAlpha(55))
+        }
         val brand = TextView(this).apply { text = if (language == "ru") getString(R.string.design_brand_text) else getString(R.string.design_brand_text_en); textSize = 11f; letterSpacing = 0.12f; gravity = Gravity.CENTER; setTextColor(primary); typeface = Typeface.create(font, Typeface.BOLD) }
         val title = TextView(this).apply { text = if (language == "ru") getString(R.string.design_screen_title) else getString(R.string.design_screen_title_en); textSize = 30f; gravity = Gravity.CENTER; setTextColor(textColorValue); typeface = Typeface.create(font, Typeface.BOLD) }
         val description = TextView(this).apply { text = if (language == "ru") getString(R.string.design_screen_description) else getString(R.string.design_screen_description_en); textSize = 14f; gravity = Gravity.CENTER; setTextColor(textColorValue.withAlpha(190)); typeface = font }
@@ -521,6 +533,10 @@ class MainActivity : Activity() {
         }
         inventoryStatus = inventoryStatusView
         refreshInventoryStatus()
+        content.addView(loadingIcon, LinearLayout.LayoutParams(dp(76), dp(76)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            bottomMargin = dp(15)
+        })
         content.addView(brand, matchWrap())
         content.addView(title, marginParams(top = 14))
         content.addView(description, marginParams(top = 7, bottom = 28))
