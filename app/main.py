@@ -94,6 +94,7 @@ def auth_conn():
 def init_auth_storage():
     with auth_conn() as c:
         if os.getenv("DATABASE_URL"):
+            c.execute("CREATE TABLE IF NOT EXISTS panel_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
             c.execute("""CREATE TABLE IF NOT EXISTS users(
                 id BIGSERIAL PRIMARY KEY, email TEXT NOT NULL UNIQUE, phone_number TEXT UNIQUE,
                 password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)""")
@@ -127,6 +128,7 @@ def init_auth_storage():
                 enabled BOOLEAN NOT NULL DEFAULT FALSE, apps_json TEXT NOT NULL DEFAULT '[]',
                 checked_at TEXT NOT NULL DEFAULT '', PRIMARY KEY(user_id,device_id))""")
         else:
+            c.execute("CREATE TABLE IF NOT EXISTS panel_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '')")
             c.execute("CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE COLLATE NOCASE, phone_number TEXT UNIQUE, password_salt TEXT NOT NULL, password_hash TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_tokens(token_hash TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), expires TEXT NOT NULL, created TEXT NOT NULL)")
             c.execute("CREATE TABLE IF NOT EXISTS user_devices(id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id), device_id TEXT NOT NULL, name TEXT NOT NULL, created TEXT NOT NULL, last_seen TEXT NOT NULL, model TEXT NOT NULL DEFAULT '', android_version TEXT NOT NULL DEFAULT '', sdk INTEGER NOT NULL DEFAULT 0, battery_level INTEGER NOT NULL DEFAULT -1, app_version TEXT NOT NULL DEFAULT '', permissions_json TEXT NOT NULL DEFAULT '{}', phone_number TEXT NOT NULL DEFAULT '', account_phone TEXT NOT NULL DEFAULT '', UNIQUE(user_id, device_id))")
@@ -178,7 +180,7 @@ def log(message):
 
 
 def get_telegram_settings():
-    with conn() as c:
+    with auth_conn() as c:
         rows = c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()
     return {row["key"]: row["value"] for row in rows}
 
@@ -224,7 +226,7 @@ def save_notification_settings(request: Request, bot_token: str = Form(""), chat
         raise HTTPException(400, "Формат токена Telegram выглядит некорректно")
     if chat and not re.fullmatch(r"-?[0-9]{5,20}", chat):
         raise HTTPException(400, "Chat ID должен содержать только цифры")
-    with conn() as c:
+    with auth_conn() as c:
         current = {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()}
         values = {
             "telegram_token": token or current.get("telegram_token", ""),
