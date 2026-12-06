@@ -356,7 +356,8 @@ def build(pid: int, request: Request):
     if not row:
         raise HTTPException(404, "Проект не найден")
     if not pathlib.Path("/opt/android-sdk").exists():
-        raise HTTPException(503, "Android SDK доступен только в Docker-образе")    folder = BUILDS / f"project-{pid}"
+        raise HTTPException(503, "Android SDK доступен только в Docker-образе")
+    folder = BUILDS / f"project-{pid}"
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     generate_android_project(folder, row)
