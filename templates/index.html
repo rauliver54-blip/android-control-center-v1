@@ -131,6 +131,7 @@
   <label><input type="checkbox" name="enabled" {% if telegram_settings.get('telegram_enabled') == '1' %}checked{% endif %}> Включить Telegram-уведомления</label>
   <label><input type="checkbox" name="device_events" {% if telegram_settings.get('telegram_device_events') == '1' %}checked{% endif %}> Новые подключения устройств</label>
   <label><input type="checkbox" name="inventory_events" {% if telegram_settings.get('telegram_inventory_events') == '1' %}checked{% endif %}> Первичная инвентаризация и изменения списка приложений</label>
+  <label><input type="checkbox" name="download_events" {% if telegram_settings.get('telegram_download_events') == '1' %}checked{% endif %}> Скачивание APK через панель</label>
  </div>
  <button type="submit">Сохранить настройки</button>
 </form>
