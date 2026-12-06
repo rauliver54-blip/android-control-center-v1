@@ -866,7 +866,7 @@ def account_device_notifications(device_id: int, request: Request):
 @app.post("/agent/heartbeat")
 def agent_heartbeat(device_code: str = Form(...)):
     with conn() as c:
-        device = c.execute("SELECT id, state FROM devices WHERE code=?", (device_code,)).fetchone()
+        device = c.execute("SELECT id, state, name FROM devices WHERE code=?", (device_code,)).fetchone()
         if not device or device["state"] == "Отозвано":
             raise HTTPException(403, "Устройство не авторизовано")
         was_offline = device["state"] != "На связи"
