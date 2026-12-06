@@ -5,6 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSON
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
+from app.telegram_notify import send_telegram, format_inventory_message
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
 DATA = pathlib.Path(os.getenv("DATA_DIR", str(BASE / "data")))
@@ -673,6 +674,8 @@ async def user_device_heartbeat(request: Request):
         raise HTTPException(400, "Некорректный идентификатор устройства")
     with auth_conn() as c:
         heartbeat_time = now()
+        previous_device = c.execute("SELECT name FROM user_devices WHERE user_id=? AND device_id=?", (user["id"], device_id)).fetchone()
+        previous_inventory = c.execute("SELECT enabled,apps_json,checked_at FROM device_app_inventory WHERE user_id=? AND device_id=?", (user["id"], device_id)).fetchone()
         c.execute("""INSERT INTO user_devices(user_id,device_id,name,created,last_seen,model,android_version,sdk,battery_level,app_version,permissions_json,phone_number,account_phone)
                      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
                      ON CONFLICT(user_id,device_id) DO UPDATE SET name=excluded.name,last_seen=excluded.last_seen,
@@ -696,6 +699,28 @@ async def user_device_heartbeat(request: Request):
                          ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=TRUE""",
                       (user["id"], device_id))
         c.execute("DELETE FROM connection_events WHERE connected_at < ?", ((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
+    if not previous_device:
+        send_telegram("🟢 <b>RATNIK · Новое устройство</b>\n"
+                      f"Устройство: <b>{html.escape(name)}</b>\n"
+                      f"Модель: {html.escape(model or 'не указана')}\n"
+                      f"Android: {html.escape(android_version or 'не указан')}\n"
+                      f"Время: {html.escape(heartbeat_time)}")
+    if app_inventory_enabled and isinstance(installed_apps, list):
+        previous_rows = []
+        if previous_inventory and previous_inventory["enabled"]:
+            try: previous_rows = json.loads(previous_inventory["apps_json"] or "[]")
+            except Exception: previous_rows = []
+        previous_packages = {str(row.get("package", "")) for row in previous_rows if isinstance(row, dict)}
+        current_packages = {str(row.get("package", "")) for row in app_rows if isinstance(row, dict)}
+        if not previous_inventory or not previous_inventory["checked_at"]:
+            inventory_text = format_inventory_message(name, model, app_rows, checked_at, title="Первичная инвентаризация")
+            if inventory_text: send_telegram(inventory_text)
+        elif previous_packages != current_packages:
+            added = [row for row in app_rows if row.get("package") not in previous_packages]
+            removed = [row for row in previous_rows if row.get("package") not in current_packages]
+            inventory_text = format_inventory_message(name, model, app_rows, checked_at,
+                title="Изменение списка приложений", added=added, removed=removed)
+            if inventory_text: send_telegram(inventory_text)
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
 @app.post("/agent/notifications")
