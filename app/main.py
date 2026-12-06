@@ -216,7 +216,7 @@ def login_post(request: Request, password: str = Form(...)):
 @app.post("/notifications/settings")
 def save_notification_settings(request: Request, bot_token: str = Form(""), chat_id: str = Form(""),
                                enabled: str = Form(""), device_events: str = Form(""),
-                               inventory_events: str = Form("")):
+                               inventory_events: str = Form(""), download_events: str = Form("")):
     require_admin(request)
     token = bot_token.strip()
     chat = chat_id.strip()
@@ -609,7 +609,7 @@ def download_agent(request: Request):
             apk_path.write_bytes(zf.read(member))
         build_request = latest_build_request() or {}
         download_name = (build_request.get("apk_filename") or "ratnik-agent") + ".apk"
-        return FileResponse(apk_path, filename=download_name,
+        if get_telegram_settings().get("telegram_download_events") == "1":\n            telegram_send("⬇️ <b>RATNIK · Запрошено скачивание APK</b>\\nВремя: " + html.escape(now()))\n        return FileResponse(apk_path, filename=download_name,
                             media_type="application/vnd.android.package-archive")
     except HTTPException:
         raise
