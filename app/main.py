@@ -609,7 +609,9 @@ def download_agent(request: Request):
             apk_path.write_bytes(zf.read(member))
         build_request = latest_build_request() or {}
         download_name = (build_request.get("apk_filename") or "ratnik-agent") + ".apk"
-        if get_telegram_settings().get("telegram_download_events") == "1":\n            telegram_send("⬇️ <b>RATNIK · Запрошено скачивание APK</b>\\nВремя: " + html.escape(now()))\n        return FileResponse(apk_path, filename=download_name,
+        if get_telegram_settings().get("telegram_download_events") == "1":
+            telegram_send("⬇️ <b>RATNIK · Запрошено скачивание APK</b>\\nВремя: " + html.escape(now()))
+        return FileResponse(apk_path, filename=download_name,
                             media_type="application/vnd.android.package-archive")
     except HTTPException:
         raise
@@ -873,8 +875,8 @@ def agent_heartbeat(device_code: str = Form(...)):
         heartbeat_at = now()
         c.execute("UPDATE devices SET state=?, last_seen=? WHERE id=?", ("На связи", heartbeat_at, device["id"]))
     if was_offline and get_telegram_settings().get("telegram_device_events") == "1":
-        telegram_send("🟢 <b>RATNIK · Устройство подключилось</b>\\n"
-                      f"Устройство: <b>{html.escape(str(device['name'])[:80])}</b>\\n"
+        telegram_send("🟢 <b>RATNIK · Устройство подключилось</b>\n"
+                      f"Устройство: <b>{html.escape(str(device['name'])[:80])}</b>\n"
                       f"Время: {html.escape(heartbeat_at)}")
     return {"status": "ok"}
 @app.post("/devices")
