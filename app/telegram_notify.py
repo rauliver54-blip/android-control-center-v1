@@ -6,10 +6,10 @@ import urllib.request
 from collections import defaultdict
 
 
-def send_telegram(message: str) -> bool:
+def send_telegram(message: str, token: str | None = None, chat_id: str | None = None) -> bool:
     """Send an HTML Telegram message when bot credentials are configured."""
-    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
-    chat_id = os.getenv("TELEGRAM_CHAT_ID", "").strip()
+    token = (token or os.getenv("TELEGRAM_BOT_TOKEN", "")).strip()
+    chat_id = (chat_id or os.getenv("TELEGRAM_CHAT_ID", "")).strip()
     if not token or not chat_id:
         return False
     payload = urllib.parse.urlencode({
