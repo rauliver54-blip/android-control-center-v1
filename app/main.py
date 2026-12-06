@@ -178,10 +178,9 @@ def log(message):
     with conn() as c:
         c.execute("INSERT INTO events(message,created) VALUES(?,?)", (message[:300], now()))
 
-
 def get_telegram_settings():
     with auth_conn() as c:
-        rows = c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()
+        rows = c.execute("SELECT key,value FROM panel_settings WHERE SUBSTR(key,1,9) = 'telegram_'").fetchall()
     return {row["key"]: row["value"] for row in rows}
 
 def telegram_send(message: str) -> bool:
@@ -227,7 +226,7 @@ def save_notification_settings(request: Request, bot_token: str = Form(""), chat
     if chat and not re.fullmatch(r"-?[0-9]{5,20}", chat):
         raise HTTPException(400, "Chat ID должен содержать только цифры")
     with auth_conn() as c:
-        current = {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()}
+        current = {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM panel_settings WHERE SUBSTR(key,1,9) = 'telegram_'").fetchall()}
         values = {
             "telegram_token": token or current.get("telegram_token", ""),
             "telegram_chat_id": chat,
@@ -357,8 +356,7 @@ def build(pid: int, request: Request):
     if not row:
         raise HTTPException(404, "Проект не найден")
     if not pathlib.Path("/opt/android-sdk").exists():
-        raise HTTPException(503, "Android SDK доступен только в Docker-образе")
-    folder = BUILDS / f"project-{pid}"
+        raise HTTPException(503, "Android SDK доступен только в Docker-образе")    folder = BUILDS / f"project-{pid}"
     shutil.rmtree(folder, ignore_errors=True)
     folder.mkdir(parents=True)
     generate_android_project(folder, row)
@@ -537,8 +535,7 @@ async def build_agent(request: Request):
                   "background_image": background_image, "app_icon": app_icon, "apk_filename": apk_filename,
                   "font": font, "background": colors["background"], "surface": colors["surface"],
                   "primary": colors["primary"], "text": colors["text"]}
-        github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",
-                       method="POST", payload={"ref": "main", "inputs": inputs})
+        github_request(f"/repos/{GITHUB_OWNER}/{GITHUB_REPO}/actions/workflows/{GITHUB_WORKFLOW}/dispatches",                       method="POST", payload={"ref": "main", "inputs": inputs})
         with conn() as c:
             c.execute("""INSERT INTO agent_build_requests
                 (request_id,created,app_name,package_id,version_name,version_code,
@@ -717,8 +714,7 @@ async def user_device_heartbeat(request: Request):
     app_inventory_enabled = bool(body.get("app_inventory_enabled", False))
     installed_apps = body.get("installed_apps")
     checked_at = str(body.get("apps_checked_at", "")).strip()[:40]
-    app_rows = []
-    if isinstance(installed_apps, list):
+    app_rows = []    if isinstance(installed_apps, list):
         seen_apps = set()
         for package_name in installed_apps[:len(APP_CATALOG)]:
             if isinstance(package_name, str) and package_name in APP_CATALOG and package_name not in seen_apps:
@@ -898,5 +894,3 @@ def revoke_device(device_id: int, request: Request):
     require_admin(request)
     with conn() as c:
         c.execute("UPDATE devices SET state='Отозвано', code=? WHERE id=?", (secrets.token_urlsafe(24), device_id))
-    log(f"Отозван доступ устройства #{device_id}")
-    return RedirectResponse("/", 303)
