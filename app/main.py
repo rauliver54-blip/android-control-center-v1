@@ -273,7 +273,10 @@ def home(request: Request):
         day = (datetime.now(timezone.utc).date() - timedelta(days=13-offset)).isoformat()
         connection_stats.append({"day": day, "total": connection_map.get(day, {}).get("total", 0), "devices": connection_map.get(day, {}).get("devices", 0)})
     online_devices = sum(1 for d in account_devices if d["last_seen"] and d["last_seen"] >= (datetime.now(timezone.utc)-timedelta(minutes=30)).isoformat())
-    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings, "connection_stats": connection_stats, "online_devices": online_devices})
+    telegram_settings = get_telegram_settings()
+    telegram_settings["token_configured"] = bool(telegram_settings.get("telegram_token"))
+    telegram_settings["token_mask"] = ("••••••••" + telegram_settings.get("telegram_token", "")[-5:]) if telegram_settings.get("telegram_token") else ""
+    return templates.TemplateResponse("index.html", {"request": request, "projects": projects, "devices": devices, "account_devices": account_devices, "events": events, "build_settings": build_settings, "connection_stats": connection_stats, "online_devices": online_devices, "telegram_settings": telegram_settings})
 
 @app.post("/projects")
 def create_project(request: Request, name: str = Form(...), package: str = Form(...), app_label: str = Form(...), message: str = Form(...)):
