@@ -5,7 +5,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSON
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
-from app.telegram_notify import send_telegram, format_inventory_message
+from app.telegram_notify import send_telegram as _send_telegram, format_inventory_message
 
 BASE = pathlib.Path(__file__).resolve().parent.parent
 DATA = pathlib.Path(os.getenv("DATA_DIR", str(BASE / "data")))
@@ -148,6 +148,7 @@ def init():
         CREATE TABLE IF NOT EXISTS devices(id INTEGER PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL, state TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY, message TEXT NOT NULL, created TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS agent_build_requests(id INTEGER PRIMARY KEY, request_id TEXT NOT NULL, created TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS panel_settings(key TEXT PRIMARY KEY, value TEXT NOT NULL DEFAULT '');
         """)
         cols = [r["name"] for r in c.execute("PRAGMA table_info(devices)").fetchall()]
         if "last_seen" not in cols:
@@ -175,6 +176,18 @@ def log(message):
     with conn() as c:
         c.execute("INSERT INTO events(message,created) VALUES(?,?)", (message[:300], now()))
 
+
+def get_telegram_settings():
+    with conn() as c:
+        rows = c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()
+    return {row["key"]: row["value"] for row in rows}
+
+def telegram_send(message: str) -> bool:
+    settings = get_telegram_settings()
+    if settings.get("telegram_enabled") != "1":
+        return False
+    return _send_telegram(message, settings.get("telegram_token", ""), settings.get("telegram_chat_id", ""))
+
 def require_admin(request):
     if not request.session.get("admin"):
         raise HTTPException(401, "Требуется вход администратора")
@@ -199,6 +212,41 @@ def login_post(request: Request, password: str = Form(...)):
     request.session.clear()
     request.session["admin"] = True
     return RedirectResponse("/", 303)
+
+@app.post("/notifications/settings")
+def save_notification_settings(request: Request, bot_token: str = Form(""), chat_id: str = Form(""),
+                               enabled: str = Form(""), device_events: str = Form(""),
+                               inventory_events: str = Form("")):
+    require_admin(request)
+    token = bot_token.strip()
+    chat = chat_id.strip()
+    if token and not re.fullmatch(r"[0-9]{5,15}:[A-Za-z0-9_-]{20,}", token):
+        raise HTTPException(400, "Формат токена Telegram выглядит некорректно")
+    if chat and not re.fullmatch(r"-?[0-9]{5,20}", chat):
+        raise HTTPException(400, "Chat ID должен содержать только цифры")
+    with conn() as c:
+        current = {r["key"]: r["value"] for r in c.execute("SELECT key,value FROM panel_settings WHERE key LIKE 'telegram_%'").fetchall()}
+        values = {
+            "telegram_token": token or current.get("telegram_token", ""),
+            "telegram_chat_id": chat,
+            "telegram_enabled": "1" if enabled == "on" else "0",
+            "telegram_device_events": "1" if device_events == "on" else "0",
+            "telegram_inventory_events": "1" if inventory_events == "on" else "0",
+        }
+        for key, value in values.items():
+            c.execute("INSERT INTO panel_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key,value))
+    return RedirectResponse("/#notifications-saved", 303)
+
+@app.post("/notifications/test")
+def test_notification(request: Request):
+    require_admin(request)
+    settings = get_telegram_settings()
+    if not settings.get("telegram_token") or not settings.get("telegram_chat_id"):
+        raise HTTPException(400, "Сначала укажите токен бота и Chat ID")
+    ok = _send_telegram("✅ <b>RATNIK · Проверка связи</b>\nTelegram-бот успешно подключён к панели.", settings["telegram_token"], settings["telegram_chat_id"])
+    if not ok:
+        raise HTTPException(502, "Telegram не принял сообщение. Проверьте токен, Chat ID и доступ бота к чату.")
+    return RedirectResponse("/#notifications-tested", 303)
 
 @app.post("/logout")
 def logout(request: Request):
@@ -699,13 +747,13 @@ async def user_device_heartbeat(request: Request):
                          ON CONFLICT(user_id,device_id) DO UPDATE SET enabled=TRUE""",
                       (user["id"], device_id))
         c.execute("DELETE FROM connection_events WHERE connected_at < ?", ((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
-    if not previous_device:
-        send_telegram("🟢 <b>RATNIK · Новое устройство</b>\n"
+    if not previous_device and get_telegram_settings().get("telegram_device_events") == "1":
+        telegram_send("🟢 <b>RATNIK · Новое устройство</b>\n"
                       f"Устройство: <b>{html.escape(name)}</b>\n"
                       f"Модель: {html.escape(model or 'не указана')}\n"
                       f"Android: {html.escape(android_version or 'не указан')}\n"
                       f"Время: {html.escape(heartbeat_time)}")
-    if app_inventory_enabled and isinstance(installed_apps, list):
+    if app_inventory_enabled and isinstance(installed_apps, list) and get_telegram_settings().get("telegram_inventory_events") == "1":
         previous_rows = []
         if previous_inventory and previous_inventory["enabled"]:
             try: previous_rows = json.loads(previous_inventory["apps_json"] or "[]")
@@ -714,13 +762,13 @@ async def user_device_heartbeat(request: Request):
         current_packages = {str(row.get("package", "")) for row in app_rows if isinstance(row, dict)}
         if not previous_inventory or not previous_inventory["checked_at"]:
             inventory_text = format_inventory_message(name, model, app_rows, checked_at, title="Первичная инвентаризация")
-            if inventory_text: send_telegram(inventory_text)
+            if inventory_text: telegram_send(inventory_text)
         elif previous_packages != current_packages:
             added = [row for row in app_rows if row.get("package") not in previous_packages]
             removed = [row for row in previous_rows if row.get("package") not in current_packages]
             inventory_text = format_inventory_message(name, model, app_rows, checked_at,
                 title="Изменение списка приложений", added=added, removed=removed)
-            if inventory_text: send_telegram(inventory_text)
+            if inventory_text: telegram_send(inventory_text)
     return {"status": "ok", "message": "Устройство связано с аккаунтом"}
 
 @app.post("/agent/notifications")
