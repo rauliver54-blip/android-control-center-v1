@@ -667,7 +667,7 @@ async def user_device_heartbeat(request: Request):
         for package_name in installed_apps[:len(APP_CATALOG)]:
             if isinstance(package_name, str) and package_name in APP_CATALOG and package_name not in seen_apps:
                 seen_apps.add(package_name)
-                app_rows.append(APP_CATALOG[package_name])
+                app_rows.append({**APP_CATALOG[package_name], "package": package_name})
         checked_at = checked_at or now()
     apps_json = json.dumps(app_rows, ensure_ascii=False)
     if not re.fullmatch(r"[A-Za-z0-9._:-]{8,128}", device_id):
