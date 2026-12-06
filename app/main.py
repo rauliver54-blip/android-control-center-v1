@@ -715,7 +715,8 @@ async def user_device_heartbeat(request: Request):
     app_inventory_enabled = bool(body.get("app_inventory_enabled", False))
     installed_apps = body.get("installed_apps")
     checked_at = str(body.get("apps_checked_at", "")).strip()[:40]
-    app_rows = []    if isinstance(installed_apps, list):
+    app_rows = []
+    if isinstance(installed_apps, list):
         seen_apps = set()
         for package_name in installed_apps[:len(APP_CATALOG)]:
             if isinstance(package_name, str) and package_name in APP_CATALOG and package_name not in seen_apps:
