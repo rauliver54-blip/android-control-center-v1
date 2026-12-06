@@ -33,6 +33,11 @@ import java.util.concurrent.Executors
 import android.animation.ValueAnimator
 import android.animation.ObjectAnimator
 import android.view.animation.LinearInterpolator
+import android.text.InputFilter
+import android.text.TextWatcher
+import android.text.Editable
+import java.util.Locale
+import com.google.i18n.phonenumbers.PhoneNumberUtil
 import java.util.concurrent.TimeUnit
 
 class MainActivity : Activity() {
@@ -48,6 +53,7 @@ class MainActivity : Activity() {
     private lateinit var cardTitle: TextView
     private lateinit var cardHint: TextView
     private lateinit var phoneLabel: TextView
+    private lateinit var phoneCountryLabel: TextView
     private lateinit var passwordLabel: TextView
     private lateinit var supportButton: Button
     private lateinit var themeButton: LinearLayout
@@ -216,7 +222,10 @@ class MainActivity : Activity() {
         email = EditText(this).apply {
             hint = "Номер телефона (+79991234567)"
             setSingleLine(true)
-            inputType = 3
+            inputType = android.text.InputType.TYPE_CLASS_PHONE
+            filters = arrayOf(InputFilter { source, _, _, _, _, _ ->
+                if (source.all { it.isDigit() || it in "+()- ." }) null else ""
+            })
             textSize = 15f
             setTextColor(textColorValue)
             setHintTextColor(textColorValue.withAlpha(145))
@@ -237,10 +246,31 @@ class MainActivity : Activity() {
         }
         phoneLabel = fieldLabel("НОМЕР ТЕЛЕФОНА")
         phoneLabel.visibility = View.GONE
-        email.hint = "Номер телефона"
+        phoneCountryLabel = TextView(this).apply {
+            textSize = 11f
+            gravity = Gravity.CENTER_VERTICAL or Gravity.END
+            setTextColor(textColorValue.withAlpha(190))
+            typeface = font
+            maxLines = 2
+        }
+        email.hint = "Международный формат (+79991234567)"
         email.background = rounded(Color.argb(42, 255, 255, 255), 18, Color.argb(105, 180, 190, 255))
         card.addView(phoneLabel, marginParams(bottom = 7))
-        card.addView(email, marginParams(bottom = 14))
+        val phoneRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(email, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(phoneCountryLabel, LinearLayout.LayoutParams(dp(104), ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                marginStart = dp(8)
+            })
+        }
+        card.addView(phoneRow, marginParams(bottom = 14))
+        email.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { updatePhoneCountryLabel() }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+        updatePhoneCountryLabel()
         passwordLabel = fieldLabel("ПАРОЛЬ")
         passwordLabel.visibility = View.GONE
         password.hint = "Пароль"
@@ -396,8 +426,9 @@ class MainActivity : Activity() {
             if (ru) "Введите номер телефона и пароль" else "Enter your phone number and password"
         }
         phoneLabel.text = if (ru) "НОМЕР ТЕЛЕФОНА" else "PHONE NUMBER"
+        updatePhoneCountryLabel()
         passwordLabel.text = if (ru) "ПАРОЛЬ" else "PASSWORD"
-        email.hint = if (ru) "Номер телефона (+79991234567)" else "Phone number (+79991234567)"
+        email.hint = if (ru) "Международный формат (+79991234567)" else "International format (+79991234567)"
         password.hint = if (ru) "Пароль · минимум 8 символов" else "Password · at least 8 characters"
         submit.text = if (registering) { if (ru) "Создать аккаунт" else "Create account" } else { if (ru) "Войти" else "Sign in" }
         switch.text = if (registering) { if (ru) "У меня уже есть аккаунт" else "I already have an account" } else { if (ru) "Создать новый аккаунт" else "Create an account" }
@@ -452,11 +483,41 @@ class MainActivity : Activity() {
         return if (luminance > 150) Color.BLACK else Color.WHITE
     }
 
+    private fun normalizePhoneInput(value: String): String? {
+        if (value.isBlank()) return null
+        return try {
+            val util = PhoneNumberUtil.getInstance()
+            val parsed = util.parse(value, if (value.trim().startsWith("+")) "ZZ" else "RU")
+            if (!util.isValidNumber(parsed)) null
+            else util.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164)
+        } catch (_: Exception) { null }
+    }
+
+    private fun updatePhoneCountryLabel() {
+        val raw = email.text.toString().trim()
+        if (raw.isBlank()) { phoneCountryLabel.text = ""; return }
+        try {
+            val util = PhoneNumberUtil.getInstance()
+            val parsed = util.parse(raw, if (raw.startsWith("+")) "ZZ" else "RU")
+            val region = util.getRegionCodeForNumber(parsed)
+                ?: util.getRegionCodeForCountryCode(parsed.countryCode)
+            if (region.isNullOrBlank() || region == "ZZ" || region == "001") {
+                phoneCountryLabel.text = if (language == "ru") "Страна: —" else "Country: —"
+            } else {
+                val country = Locale("", region).getDisplayCountry(Locale(language))
+                phoneCountryLabel.text = if (language == "ru") "Страна: $country" else "Country: $country"
+            }
+        } catch (_: Exception) {
+            phoneCountryLabel.text = if (language == "ru") "Страна: —" else "Country: —"
+        }
+    }
+
     private fun authenticate(action: String) {
-        val mail = email.text.toString().trim()
+        val enteredPhone = email.text.toString().trim()
+        val mail = normalizePhoneInput(enteredPhone)
         val pass = password.text.toString()
-        if (mail.isBlank() || pass.length < 8) {
-            status.text = if (language == "ru") "Проверьте номер телефона и пароль: минимум 8 символов" else "Check the phone number and password: at least 8 characters"
+        if (mail == null || pass.length < 8) {
+            status.text = if (language == "ru") "Введите действительный номер телефона и пароль не короче 8 символов" else "Enter a valid phone number and a password of at least 8 characters"
             return
         }
         status.text = if (language == "ru") "Подключение к серверу…" else "Connecting to server…"
