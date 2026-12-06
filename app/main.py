@@ -1,4 +1,6 @@
 import os, sqlite3, secrets, subprocess, pathlib, re, html, shutil, json, threading, time, queue, urllib.request, urllib.error, zipfile, hashlib, hmac
+import phonenumbers
+from babel import Locale as BabelLocale
 from datetime import datetime, timezone, timedelta
 from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse, JSONResponse
@@ -631,15 +633,38 @@ def _issue_user_token(user_id: int):
                   (token_hash, user_id, expires, now()))
     return token, expires
 
+def _parse_phone(value: str):
+    raw = str(value or "").strip()
+    if not raw or not re.fullmatch(r"[+0-9\s().-]+", raw):
+        raise HTTPException(400, "Номер может содержать только цифры, знак + и разделители")
+    compact = re.sub(r"[\s().-]", "", raw)
+    if compact.startswith("00"):
+        compact = "+" + compact[2:]
+    # Для совместимости разрешаем национальный формат РФ; номера других стран вводятся с + и кодом страны.
+    region = None if compact.startswith("+") else "RU"
+    try:
+        parsed = phonenumbers.parse(compact, region)
+    except phonenumbers.NumberParseException:
+        raise HTTPException(400, "Введите корректный номер с международным кодом страны, например +79991234567")
+    if not phonenumbers.is_valid_number(parsed):
+        raise HTTPException(400, "Номер не соответствует действующему формату телефонной нумерации")
+    return parsed
+
 def _normalize_phone(value: str) -> str:
-    raw = re.sub(r"[\s()-]", "", str(value or ""))
-    if raw.startswith("00"): raw = "+" + raw[2:]
-    if raw.startswith("8") and len(raw) == 11: raw = "+7" + raw[1:]
-    elif raw.startswith("7") and len(raw) == 11: raw = "+" + raw
-    elif raw.isdigit() and 8 <= len(raw) <= 15: raw = "+" + raw
-    if not re.fullmatch(r"\+[1-9][0-9]{7,14}", raw):
-        raise HTTPException(400, "Введите номер в международном формате, например +79991234567")
-    return raw
+    parsed = _parse_phone(value)
+    return phonenumbers.format_number(parsed, phonenumbers.PhoneNumberFormat.E164)
+
+def _phone_country_name(value: str) -> str:
+    try:
+        parsed = _parse_phone(value)
+        region = phonenumbers.region_code_for_number(parsed)
+        if not region or region == "001":
+            return "Международный номер"
+        return BabelLocale("ru").territories.get(region, region)
+    except Exception:
+        return "Страна не определена"
+
+templates.env.filters["phone_country"] = _phone_country_name
 
 def _authenticated_user(request: Request):
     header = request.headers.get("authorization", "")
