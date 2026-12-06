@@ -232,6 +232,7 @@ def save_notification_settings(request: Request, bot_token: str = Form(""), chat
             "telegram_enabled": "1" if enabled == "on" else "0",
             "telegram_device_events": "1" if device_events == "on" else "0",
             "telegram_inventory_events": "1" if inventory_events == "on" else "0",
+            "telegram_download_events": "1" if download_events == "on" else "0",
         }
         for key, value in values.items():
             c.execute("INSERT INTO panel_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key,value))
@@ -868,7 +869,13 @@ def agent_heartbeat(device_code: str = Form(...)):
         device = c.execute("SELECT id, state FROM devices WHERE code=?", (device_code,)).fetchone()
         if not device or device["state"] == "Отозвано":
             raise HTTPException(403, "Устройство не авторизовано")
-        c.execute("UPDATE devices SET state=?, last_seen=? WHERE id=?", ("На связи", now(), device["id"]))
+        was_offline = device["state"] != "На связи"
+        heartbeat_at = now()
+        c.execute("UPDATE devices SET state=?, last_seen=? WHERE id=?", ("На связи", heartbeat_at, device["id"]))
+    if was_offline and get_telegram_settings().get("telegram_device_events") == "1":
+        telegram_send("🟢 <b>RATNIK · Устройство подключилось</b>\\n"
+                      f"Устройство: <b>{html.escape(str(device['name'])[:80])}</b>\\n"
+                      f"Время: {html.escape(heartbeat_at)}")
     return {"status": "ok"}
 @app.post("/devices")
 def add_device(request: Request, name: str = Form(...)):
